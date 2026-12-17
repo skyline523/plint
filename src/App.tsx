@@ -1,8 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Button,
   Glass,
-  SegmentedControl,
   Stepper,
   Switch,
   Toolbar,
@@ -21,6 +20,7 @@ import {
   Sun,
   Undo2,
 } from 'lucide-react';
+import { FluidSegmentedControl } from '@/components/controls/FluidSegmentedControl';
 import {
   hasSectionOverride,
   MINIMAL_COLOR_SWATCHES,
@@ -35,6 +35,11 @@ import {
 import { useUIStore } from '@/store/useUIStore';
 import type { SectionType } from '@/types/resume';
 
+const SIDEBAR_MAX_WIDTH = 480;
+const SIDEBAR_MIN_WIDTH = 360;
+const A4_BASE_WIDTH_PX = 794; // 210mm @ 96dpi
+const LAYOUT_HORIZONTAL_GAPS = 64; // 左边距 16 + 栏间距 24 + 右边距 24
+
 const SECTION_TYPE_LABEL: Record<SectionType, string> = {
   header: '头部',
   'rich-list': '列表',
@@ -43,6 +48,11 @@ const SECTION_TYPE_LABEL: Record<SectionType, string> = {
   education: '教育',
   'custom-text': '自由',
 };
+
+function getViewportWidth(): number {
+  if (typeof document === 'undefined') return 1440;
+  return document.documentElement.clientWidth || window.innerWidth;
+}
 
 export function App() {
   const hydrate = useResumeStore((s) => s.hydrate);
@@ -66,18 +76,64 @@ export function App() {
   const selectSection = useUIStore((s) => s.selectSection);
   const toggleSectionExpanded = useUIStore((s) => s.toggleSectionExpanded);
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed);
+  const setSidebarCollapsed = useUIStore((s) => s.setSidebarCollapsed);
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const sidebarMode = useUIStore((s) => s.sidebarMode);
   const setSidebarMode = useUIStore((s) => s.setSidebarMode);
 
+  const [viewportWidth, setViewportWidth] = useState<number>(getViewportWidth);
   const outlineItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const initializedSelectionRef = useRef(false);
+  const prevSqueezedRef = useRef<boolean | null>(null);
 
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
 
-  /* 首次载入默认展开第一个正文模块（个人优势），方便直接预览展开状态 */
+  /* 监听视口宽度变化（不含滚动条），驱动弹性侧栏宽度与 360px 挤压强制收起 */
+  useEffect(() => {
+    const handleResize = () => setViewportWidth(getViewportWidth());
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  /* 计算当前缩放下侧栏可用空间：最大 480px，挤压至 <= 360px 时强制收起 */
+  const desiredPaperWidth = Math.round(A4_BASE_WIDTH_PX * (zoom / 100));
+  const availableForSidebar =
+    viewportWidth - desiredPaperWidth - LAYOUT_HORIZONTAL_GAPS;
+  const isSidebarSqueezed = availableForSidebar <= SIDEBAR_MIN_WIDTH;
+
+  useEffect(() => {
+    const wasSqueezed = prevSqueezedRef.current;
+    prevSqueezedRef.current = isSidebarSqueezed;
+    if (isSidebarSqueezed && (wasSqueezed === false || wasSqueezed === null)) {
+      setSidebarCollapsed(true);
+    }
+  }, [isSidebarSqueezed, setSidebarCollapsed]);
+
+  const dockedSidebarWidth = Math.min(
+    SIDEBAR_MAX_WIDTH,
+    Math.max(SIDEBAR_MIN_WIDTH, Math.floor(availableForSidebar)),
+  );
+  const isSidebarVisible = !sidebarCollapsed;
+  const isOverlaySidebar = isSidebarVisible && isSidebarSqueezed;
+  const isDockedSidebar = isSidebarVisible && !isSidebarSqueezed;
+  const renderedSidebarWidth = isOverlaySidebar
+    ? Math.min(SIDEBAR_MIN_WIDTH, Math.max(280, viewportWidth - 32))
+    : dockedSidebarWidth;
+
+  /* 防止在任何视口宽度或缩放下出现横向滚动条：纸面超出可视宽度时自动钳制展示比例 */
+  const previewAvailableWidth = isDockedSidebar
+    ? Math.max(320, viewportWidth - renderedSidebarWidth - LAYOUT_HORIZONTAL_GAPS)
+    : Math.max(320, viewportWidth - 32);
+  const effectiveScale = Math.min(
+    zoom / 100,
+    previewAvailableWidth / A4_BASE_WIDTH_PX,
+  );
+  const scaledPaperWidth = Math.round(A4_BASE_WIDTH_PX * effectiveScale);
+
+  /* 首次载入默认展开第一个正文模块（个人优势） */
   useEffect(() => {
     if (initializedSelectionRef.current) return;
     const firstBody =
@@ -106,7 +162,7 @@ export function App() {
   const visibleCount = resume.sections.filter((s) => s.visible).length;
 
   return (
-    <div className="relative min-h-screen w-full">
+    <div className="relative min-h-screen w-full overflow-x-clip">
       {/* 顶部悬浮 Glisse 工具栏（打印自动隐藏） */}
       <header className="studio-chrome studio-topbar-scrim fixed inset-x-0 top-0 z-30 px-4 pt-3 pb-4">
         <div className="mx-auto max-w-[1680px]">
@@ -114,9 +170,9 @@ export function App() {
             items={[
               [
                 {
-                  label: sidebarCollapsed ? '展开左侧操作栏' : '收起左侧操作栏',
+                  label: isSidebarVisible ? '收起左侧操作栏' : '展开左侧操作栏',
                   icon: <PanelLeft className="h-4 w-4" />,
-                  pressed: !sidebarCollapsed,
+                  pressed: isSidebarVisible,
                   onSelect: toggleSidebar,
                 },
               ],
@@ -171,14 +227,25 @@ export function App() {
         </div>
       </header>
 
-      {/* 左侧悬浮玻璃操作栏（两栏架构：大纲手风琴 + 展开即显当前模块操作项） */}
-      {!sidebarCollapsed && (
-        <aside className="studio-chrome fixed top-[68px] bottom-5 left-4 z-20 hidden w-[348px] lg:flex lg:flex-col">
+      {/* 窄屏手动展开时的轻遮罩，点击空白即可收起 */}
+      {isOverlaySidebar && (
+        <div
+          className="studio-chrome fixed inset-0 z-20 bg-black/15 backdrop-blur-[1px]"
+          onClick={() => setSidebarCollapsed(true)}
+        />
+      )}
+
+      {/* 左侧悬浮玻璃操作栏（最大 480px，弹性收缩，挤压到 <=360px 强制收起） */}
+      {isSidebarVisible && (
+        <aside
+          className="studio-chrome fixed top-[68px] bottom-5 left-4 z-25 flex flex-col"
+          style={{ width: `${renderedSidebarWidth}px` }}
+        >
           <Glass
             variant="regular"
             className="studio-glass-panel flex h-full flex-col overflow-hidden rounded-[24px] p-4"
           >
-            {/* 顶部模式切换：模块大纲 vs 全局页面设置 */}
+            {/* 顶部一级 Tab 菜单：模块大纲 vs 全局页面 */}
             <div className="mb-3.5 space-y-2.5">
               <div className="flex items-center justify-between px-0.5">
                 <span className="text-[13px] font-semibold tracking-wide">
@@ -188,9 +255,8 @@ export function App() {
                   {visibleCount}/{resume.sections.length} 模块显示
                 </span>
               </div>
-              <SegmentedControl
+              <FluidSegmentedControl
                 size="sm"
-                className="w-full"
                 value={sidebarMode}
                 onValueChange={(v) =>
                   setSidebarMode(v as 'modules' | 'global')
@@ -219,7 +285,7 @@ export function App() {
                       ref={(el) => {
                         outlineItemRefs.current[section.id] = el;
                       }}
-                      className="rounded-2xl border transition-all duration-200"
+                      className="overflow-hidden rounded-2xl border transition-[border-color,background-color] duration-200"
                       style={{
                         backgroundColor: isExpanded
                           ? 'var(--studio-surface-subtle)'
@@ -241,9 +307,7 @@ export function App() {
                             toggleSectionExpanded(section.id);
                           }
                         }}
-                        className={`flex cursor-pointer items-center justify-between gap-2 px-3 py-2.5 select-none transition-colors ${
-                          isExpanded ? 'rounded-t-2xl' : 'rounded-2xl'
-                        }`}
+                        className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 select-none transition-colors"
                         style={{
                           backgroundColor: isExpanded
                             ? 'var(--studio-surface-active)'
@@ -253,7 +317,7 @@ export function App() {
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-2">
                           <ChevronRight
-                            className={`studio-muted h-4 w-4 shrink-0 transition-transform duration-200 ${
+                            className={`studio-muted h-4 w-4 shrink-0 transition-transform duration-250 ease-out ${
                               isExpanded ? 'rotate-90' : ''
                             }`}
                           />
@@ -292,133 +356,148 @@ export function App() {
                         </button>
                       </div>
 
-                      {/* 展开后的当前模块专属操作区 */}
-                      {isExpanded && (
-                        <div
-                          className="space-y-4 border-t px-3.5 pt-3.5 pb-4"
-                          style={{ borderColor: 'var(--studio-border-subtle)' }}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="studio-muted text-[11px] font-medium">
-                              当前模块独立样式
-                            </span>
-                            {customized && (
-                              <Button
-                                size="sm"
-                                icon={<RotateCcw className="h-3.5 w-3.5" />}
-                                onClick={() => resetSectionStyle(section.id)}
-                              >
-                                恢复默认
-                              </Button>
-                            )}
-                          </div>
-
-                          {/* 标题对齐 */}
-                          <div className="space-y-1.5">
-                            <div className="studio-muted text-[11.5px] font-medium">
-                              标题对齐方式
-                            </div>
-                            <SegmentedControl
-                              size="sm"
-                              value={resolved.title.textAlign}
-                              onValueChange={(v) =>
-                                updateSectionStyle(section.id, {
-                                  title: {
-                                    textAlign: v as 'left' | 'center' | 'right',
-                                  },
-                                })
-                              }
-                              items={[
-                                { value: 'left', label: '左对齐' },
-                                { value: 'center', label: '居中' },
-                                { value: 'right', label: '右对齐' },
-                              ]}
-                            />
-                          </div>
-
-                          {/* 标题字号 */}
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <div className="text-[12.5px] font-medium">
-                                标题字号
-                              </div>
-                              <div className="studio-muted tabular-nums text-[11px]">
-                                {resolved.title.fontSize} px
-                              </div>
-                            </div>
-                            <Stepper
-                              size="sm"
-                              min={12}
-                              max={28}
-                              step={0.5}
-                              value={resolved.title.fontSize}
-                              onValueChange={(val) =>
-                                updateSectionStyle(section.id, {
-                                  title: { fontSize: val },
-                                })
-                              }
-                            />
-                          </div>
-
-                          {/* 标题与分割线色板 */}
-                          <div className="space-y-2">
+                      {/* 手风琴平滑高度过渡容器（0fr <-> 1fr） */}
+                      <div
+                        className="grid transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.25,0.1,0.25,1)]"
+                        style={{
+                          gridTemplateRows: isExpanded ? '1fr' : '0fr',
+                          opacity: isExpanded ? 1 : 0,
+                        }}
+                        aria-hidden={!isExpanded}
+                      >
+                        <div className="min-h-0 overflow-hidden">
+                          <div
+                            className="space-y-4 border-t px-3.5 pt-3.5 pb-4"
+                            style={{
+                              borderColor: 'var(--studio-border-subtle)',
+                              pointerEvents: isExpanded ? 'auto' : 'none',
+                            }}
+                          >
                             <div className="flex items-center justify-between">
-                              <span className="studio-muted text-[11.5px] font-medium">
-                                标题与分割线颜色
+                              <span className="studio-muted text-[11px] font-medium">
+                                当前模块独立样式
                               </span>
-                              <span className="studio-muted tabular-nums text-[11px]">
-                                {resolved.title.color.toUpperCase()}
-                              </span>
+                              {customized && (
+                                <Button
+                                  size="sm"
+                                  icon={<RotateCcw className="h-3.5 w-3.5" />}
+                                  onClick={() => resetSectionStyle(section.id)}
+                                >
+                                  恢复默认
+                                </Button>
+                              )}
                             </div>
-                            <div className="grid grid-cols-8 gap-1.5">
-                              {MINIMAL_COLOR_SWATCHES.map((swatch) => {
-                                const isColorActive =
-                                  resolved.title.color.toLowerCase() ===
-                                  swatch.hex.toLowerCase();
-                                return (
-                                  <button
-                                    key={swatch.hex}
-                                    type="button"
-                                    title={swatch.name}
-                                    aria-label={swatch.name}
-                                    onClick={() =>
-                                      updateSectionStyle(section.id, {
-                                        title: { color: swatch.hex },
-                                        divider: { color: swatch.hex },
-                                      })
-                                    }
-                                    className="h-6 w-6 cursor-pointer rounded-full transition-transform hover:scale-110"
-                                    style={{
-                                      backgroundColor: swatch.hex,
-                                      boxShadow: isColorActive
-                                        ? '0 0 0 2px var(--studio-bg-base), 0 0 0 3.5px #007aff'
-                                        : 'inset 0 0 0 1px rgba(255,255,255,0.28)',
-                                    }}
-                                  />
-                                );
-                              })}
-                            </div>
-                          </div>
 
-                          {/* 分割线开关 */}
-                          {section.type !== 'header' && (
-                            <div className="flex items-center justify-between pt-0.5">
-                              <span className="text-[12.5px] font-medium">
-                                显示标题分割线
-                              </span>
-                              <Switch
-                                aria-label="显示标题分割线"
-                                checked={resolved.divider.visible}
-                                onCheckedChange={(checked) =>
+                            {/* 标题对齐 */}
+                            <div className="space-y-1.5">
+                              <div className="studio-muted text-[11.5px] font-medium">
+                                标题对齐方式
+                              </div>
+                              <FluidSegmentedControl
+                                size="sm"
+                                value={resolved.title.textAlign}
+                                onValueChange={(v) =>
                                   updateSectionStyle(section.id, {
-                                    divider: { visible: checked },
+                                    title: {
+                                      textAlign: v as
+                                        | 'left'
+                                        | 'center'
+                                        | 'right',
+                                    },
+                                  })
+                                }
+                                items={[
+                                  { value: 'left', label: '左对齐' },
+                                  { value: 'center', label: '居中' },
+                                  { value: 'right', label: '右对齐' },
+                                ]}
+                              />
+                            </div>
+
+                            {/* 标题字号 */}
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <div className="text-[12.5px] font-medium">
+                                  标题字号
+                                </div>
+                                <div className="studio-muted tabular-nums text-[11px]">
+                                  {resolved.title.fontSize} px
+                                </div>
+                              </div>
+                              <Stepper
+                                size="sm"
+                                min={12}
+                                max={28}
+                                step={0.5}
+                                value={resolved.title.fontSize}
+                                onValueChange={(val) =>
+                                  updateSectionStyle(section.id, {
+                                    title: { fontSize: val },
                                   })
                                 }
                               />
                             </div>
-                          )}
+
+                            {/* 标题与分割线色板 */}
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <span className="studio-muted text-[11.5px] font-medium">
+                                  标题与分割线颜色
+                                </span>
+                                <span className="studio-muted tabular-nums text-[11px]">
+                                  {resolved.title.color.toUpperCase()}
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-8 gap-2">
+                                {MINIMAL_COLOR_SWATCHES.map((swatch) => {
+                                  const isColorActive =
+                                    resolved.title.color.toLowerCase() ===
+                                    swatch.hex.toLowerCase();
+                                  return (
+                                    <button
+                                      key={swatch.hex}
+                                      type="button"
+                                      title={swatch.name}
+                                      aria-label={swatch.name}
+                                      onClick={() =>
+                                        updateSectionStyle(section.id, {
+                                          title: { color: swatch.hex },
+                                          divider: { color: swatch.hex },
+                                        })
+                                      }
+                                      className="mx-auto h-6 w-6 cursor-pointer rounded-full transition-transform hover:scale-110"
+                                      style={{
+                                        backgroundColor: swatch.hex,
+                                        boxShadow: isColorActive
+                                          ? '0 0 0 2px var(--studio-bg-base), 0 0 0 3.5px #007aff'
+                                          : 'inset 0 0 0 1px rgba(255,255,255,0.28)',
+                                      }}
+                                    />
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {/* 分割线开关 */}
+                            {section.type !== 'header' && (
+                              <div className="flex items-center justify-between pt-0.5">
+                                <span className="text-[12.5px] font-medium">
+                                  显示标题分割线
+                                </span>
+                                <Switch
+                                  aria-label="显示标题分割线"
+                                  checked={resolved.divider.visible}
+                                  onCheckedChange={(checked) =>
+                                    updateSectionStyle(section.id, {
+                                      divider: { visible: checked },
+                                    })
+                                  }
+                                />
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      )}
+                      </div>
                     </div>
                   );
                 })}
@@ -430,7 +509,7 @@ export function App() {
                   <div className="studio-muted text-[11.5px] font-medium">
                     排版紧凑度预设
                   </div>
-                  <SegmentedControl
+                  <FluidSegmentedControl
                     size="sm"
                     value={resume.globalTheme.compactness}
                     onValueChange={(v) =>
@@ -493,34 +572,86 @@ export function App() {
       )}
 
       {/* 右侧宽敞纯白 A4 预览舞台 */}
-      <main className="resume-canvas-stage flex min-h-screen justify-center px-6 pt-[76px] pb-24">
+      <main className="resume-canvas-stage flex min-h-screen w-full justify-center overflow-x-clip px-4 pt-[76px] pb-24">
         <div
-          className={`flex w-full justify-center transition-[padding] duration-200 ${
-            !sidebarCollapsed ? 'lg:pl-[364px]' : ''
-          }`}
+          className="flex w-full justify-center"
+          style={{
+            paddingLeft: isDockedSidebar
+              ? `${renderedSidebarWidth + 24}px`
+              : '0px',
+          }}
         >
           <div
-            className="resume-canvas-scale origin-top transition-transform duration-150"
-            style={{ transform: `scale(${zoom / 100})` }}
+            className="relative"
+            style={{ width: `${scaledPaperWidth}px` }}
           >
-            <article
-              className="resume-paper"
+            <div
+              className="resume-canvas-scale origin-top-left transition-transform duration-150"
               style={{
-                fontFamily: resume.globalTheme.fontFamily,
-                padding: `${resume.globalTheme.pageMarginTop}mm ${resume.globalTheme.pageMarginX}mm ${resume.globalTheme.pageMarginBottom}mm`,
+                width: `${A4_BASE_WIDTH_PX}px`,
+                transform: `scale(${effectiveScale})`,
               }}
             >
-              {resume.sections
-                .filter((s) => s.visible)
-                .map((section) => {
-                  const resolved = resolveSectionStyle(
-                    resume.globalTheme,
-                    section.type,
-                    section.styleOverride,
-                  );
-                  const isSelected = selectedSectionId === section.id;
+              <article
+                className="resume-paper"
+                style={{
+                  fontFamily: resume.globalTheme.fontFamily,
+                  padding: `${resume.globalTheme.pageMarginTop}mm ${resume.globalTheme.pageMarginX}mm ${resume.globalTheme.pageMarginBottom}mm`,
+                }}
+              >
+                {resume.sections
+                  .filter((s) => s.visible)
+                  .map((section) => {
+                    const resolved = resolveSectionStyle(
+                      resume.globalTheme,
+                      section.type,
+                      section.styleOverride,
+                    );
+                    const isSelected = selectedSectionId === section.id;
 
-                  if (section.type === 'header') {
+                    if (section.type === 'header') {
+                      return (
+                        <section
+                          key={section.id}
+                          className="resume-section-box cursor-pointer"
+                          data-selected={isSelected}
+                          style={{
+                            marginTop: `${resolved.marginTop}px`,
+                            marginBottom: `${resolved.marginBottom}px`,
+                            textAlign: resolved.title.textAlign,
+                          }}
+                          onClick={() => handleSelectFromCanvas(section.id)}
+                        >
+                          <h1
+                            className="m-0"
+                            style={textStyleToCss(
+                              resolved.title,
+                              resume.globalTheme.fontFamily,
+                            )}
+                          >
+                            {section.data.name}
+                          </h1>
+                          {section.data.rows
+                            .filter((r) => r.visible)
+                            .map((row) => (
+                              <p
+                                key={row.id}
+                                className="mt-1 mb-0"
+                                style={textStyleToCss(
+                                  resolved.itemSubtitle,
+                                  resume.globalTheme.fontFamily,
+                                )}
+                              >
+                                {row.items
+                                  .filter((item) => item.visible)
+                                  .map((item) => item.text)
+                                  .join(` ${section.data.separator} `)}
+                              </p>
+                            ))}
+                        </section>
+                      );
+                    }
+
                     return (
                       <section
                         key={section.id}
@@ -529,322 +660,290 @@ export function App() {
                         style={{
                           marginTop: `${resolved.marginTop}px`,
                           marginBottom: `${resolved.marginBottom}px`,
-                          textAlign: resolved.title.textAlign,
                         }}
                         onClick={() => handleSelectFromCanvas(section.id)}
                       >
-                        <h1
-                          className="m-0"
-                          style={textStyleToCss(
-                            resolved.title,
-                            resume.globalTheme.fontFamily,
-                          )}
-                        >
-                          {section.data.name}
-                        </h1>
-                        {section.data.rows
-                          .filter((r) => r.visible)
-                          .map((row) => (
-                            <p
-                              key={row.id}
-                              className="mt-1 mb-0"
+                        {section.showTitle && (
+                          <div
+                            className="resume-section-header"
+                            style={{
+                              paddingBottom: `${resolved.divider.marginTop}px`,
+                              marginBottom: `${resolved.divider.marginBottom}px`,
+                              borderBottom:
+                                resolved.divider.visible &&
+                                resolved.divider.style !== 'none' &&
+                                resolved.divider.style !== 'left-bar'
+                                  ? `${resolved.divider.thickness}px ${
+                                      resolved.divider.style === 'dashed'
+                                        ? 'dashed'
+                                        : 'solid'
+                                    } ${resolved.divider.color}`
+                                  : 'none',
+                              borderLeft:
+                                resolved.divider.visible &&
+                                resolved.divider.style === 'left-bar'
+                                  ? `${Math.max(3, resolved.divider.thickness * 2)}px solid ${resolved.divider.color}`
+                                  : 'none',
+                              paddingLeft:
+                                resolved.divider.visible &&
+                                resolved.divider.style === 'left-bar'
+                                  ? '8px'
+                                  : undefined,
+                            }}
+                          >
+                            <h2
+                              className="m-0"
                               style={textStyleToCss(
-                                resolved.itemSubtitle,
+                                resolved.title,
                                 resume.globalTheme.fontFamily,
                               )}
                             >
-                              {row.items
-                                .filter((item) => item.visible)
-                                .map((item) => item.text)
-                                .join(` ${section.data.separator} `)}
-                            </p>
-                          ))}
-                      </section>
-                    );
-                  }
+                              {section.title}
+                            </h2>
+                          </div>
+                        )}
 
-                  return (
-                    <section
-                      key={section.id}
-                      className="resume-section-box cursor-pointer"
-                      data-selected={isSelected}
-                      style={{
-                        marginTop: `${resolved.marginTop}px`,
-                        marginBottom: `${resolved.marginBottom}px`,
-                      }}
-                      onClick={() => handleSelectFromCanvas(section.id)}
-                    >
-                      {section.showTitle && (
-                        <div
-                          className="resume-section-header"
-                          style={{
-                            paddingBottom: `${resolved.divider.marginTop}px`,
-                            marginBottom: `${resolved.divider.marginBottom}px`,
-                            borderBottom:
-                              resolved.divider.visible &&
-                              resolved.divider.style !== 'none' &&
-                              resolved.divider.style !== 'left-bar'
-                                ? `${resolved.divider.thickness}px ${
-                                    resolved.divider.style === 'dashed'
-                                      ? 'dashed'
-                                      : 'solid'
-                                  } ${resolved.divider.color}`
-                                : 'none',
-                            borderLeft:
-                              resolved.divider.visible &&
-                              resolved.divider.style === 'left-bar'
-                                ? `${Math.max(3, resolved.divider.thickness * 2)}px solid ${resolved.divider.color}`
-                                : 'none',
-                            paddingLeft:
-                              resolved.divider.visible &&
-                              resolved.divider.style === 'left-bar'
-                                ? '8px'
-                                : undefined,
-                          }}
-                        >
-                          <h2
-                            className="m-0"
+                        {section.type === 'rich-list' && (
+                          <ul
+                            className="m-0 space-y-1 pl-4"
                             style={textStyleToCss(
-                              resolved.title,
+                              resolved.body,
                               resume.globalTheme.fontFamily,
                             )}
                           >
-                            {section.title}
-                          </h2>
-                        </div>
-                      )}
+                            {section.data.items
+                              .filter((item) => item.visible)
+                              .map((item) => (
+                                <li
+                                  key={item.id}
+                                  dangerouslySetInnerHTML={{ __html: item.html }}
+                                />
+                              ))}
+                          </ul>
+                        )}
 
-                      {section.type === 'rich-list' && (
-                        <ul
-                          className="m-0 space-y-1 pl-4"
-                          style={textStyleToCss(
-                            resolved.body,
-                            resume.globalTheme.fontFamily,
-                          )}
-                        >
-                          {section.data.items
-                            .filter((item) => item.visible)
-                            .map((item) => (
-                              <li
-                                key={item.id}
-                                dangerouslySetInnerHTML={{ __html: item.html }}
-                              />
-                            ))}
-                        </ul>
-                      )}
-
-                      {section.type === 'experience' && (
-                        <div
-                          className="flex flex-col"
-                          style={{ gap: `${resolved.itemGap}px` }}
-                        >
-                          {section.data.items
-                            .filter((item) => item.visible)
-                            .map((item) => (
-                              <div key={item.id}>
-                                <div className="flex items-baseline justify-between gap-4">
-                                  <div
-                                    style={textStyleToCss(
-                                      resolved.itemTitle,
-                                      resume.globalTheme.fontFamily,
-                                    )}
-                                  >
-                                    {item.organization}
-                                  </div>
-                                  <div
-                                    className="shrink-0 tabular-nums"
-                                    style={textStyleToCss(
-                                      resolved.itemSubtitle,
-                                      resume.globalTheme.fontFamily,
-                                    )}
-                                  >
-                                    {item.dateRange}
-                                  </div>
-                                </div>
-                                {item.role && (
-                                  <div
-                                    className="mt-0.5 mb-1"
-                                    style={textStyleToCss(
-                                      resolved.itemSubtitle,
-                                      resume.globalTheme.fontFamily,
-                                    )}
-                                  >
-                                    {item.role}
-                                  </div>
-                                )}
-                                <ul
-                                  className="m-0 space-y-1 pl-4"
-                                  style={textStyleToCss(
-                                    resolved.body,
-                                    resume.globalTheme.fontFamily,
-                                  )}
-                                >
-                                  {item.bullets
-                                    .filter((b) => b.visible)
-                                    .map((b) => (
-                                      <li
-                                        key={b.id}
-                                        dangerouslySetInnerHTML={{ __html: b.html }}
-                                      />
-                                    ))}
-                                </ul>
-                              </div>
-                            ))}
-                        </div>
-                      )}
-
-                      {section.type === 'project' && (
-                        <div
-                          className="flex flex-col"
-                          style={{ gap: `${resolved.itemGap}px` }}
-                        >
-                          {section.data.items
-                            .filter((item) => item.visible)
-                            .map((item) => (
-                              <div key={item.id}>
-                                <div className="flex items-baseline justify-between gap-4">
-                                  <div
-                                    style={textStyleToCss(
-                                      resolved.itemTitle,
-                                      resume.globalTheme.fontFamily,
-                                    )}
-                                  >
-                                    {item.name}
-                                  </div>
-                                  <div
-                                    className="shrink-0 tabular-nums"
-                                    style={textStyleToCss(
-                                      resolved.itemSubtitle,
-                                      resume.globalTheme.fontFamily,
-                                    )}
-                                  >
-                                    {item.dateRange}
-                                  </div>
-                                </div>
-                                {item.role && (
-                                  <div
-                                    className="mt-0.5 mb-1"
-                                    style={textStyleToCss(
-                                      resolved.itemSubtitle,
-                                      resume.globalTheme.fontFamily,
-                                    )}
-                                  >
-                                    {item.role}
-                                  </div>
-                                )}
-                                {item.metaFields
-                                  .filter((m) => m.visible)
-                                  .map((meta) => (
-                                    <p
-                                      key={meta.id}
-                                      className="mt-0 mb-1"
+                        {section.type === 'experience' && (
+                          <div
+                            className="flex flex-col"
+                            style={{ gap: `${resolved.itemGap}px` }}
+                          >
+                            {section.data.items
+                              .filter((item) => item.visible)
+                              .map((item) => (
+                                <div key={item.id}>
+                                  <div className="flex items-baseline justify-between gap-4">
+                                    <div
                                       style={textStyleToCss(
-                                        resolved.body,
+                                        resolved.itemTitle,
                                         resume.globalTheme.fontFamily,
                                       )}
                                     >
-                                      <strong>{meta.label}：</strong>
-                                      <span
-                                        dangerouslySetInnerHTML={{
-                                          __html: meta.valueHtml,
-                                        }}
-                                      />
-                                    </p>
-                                  ))}
-                                <ul
-                                  className="m-0 space-y-1 pl-4"
-                                  style={textStyleToCss(
-                                    resolved.body,
-                                    resume.globalTheme.fontFamily,
+                                      {item.organization}
+                                    </div>
+                                    <div
+                                      className="shrink-0 tabular-nums"
+                                      style={textStyleToCss(
+                                        resolved.itemSubtitle,
+                                        resume.globalTheme.fontFamily,
+                                      )}
+                                    >
+                                      {item.dateRange}
+                                    </div>
+                                  </div>
+                                  {item.role && (
+                                    <div
+                                      className="mt-0.5 mb-1"
+                                      style={textStyleToCss(
+                                        resolved.itemSubtitle,
+                                        resume.globalTheme.fontFamily,
+                                      )}
+                                    >
+                                      {item.role}
+                                    </div>
                                   )}
-                                >
-                                  {item.bullets
-                                    .filter((b) => b.visible)
-                                    .map((b) => (
-                                      <li
-                                        key={b.id}
-                                        dangerouslySetInnerHTML={{ __html: b.html }}
-                                      />
+                                  <ul
+                                    className="m-0 space-y-1 pl-4"
+                                    style={textStyleToCss(
+                                      resolved.body,
+                                      resume.globalTheme.fontFamily,
+                                    )}
+                                  >
+                                    {item.bullets
+                                      .filter((b) => b.visible)
+                                      .map((b) => (
+                                        <li
+                                          key={b.id}
+                                          dangerouslySetInnerHTML={{
+                                            __html: b.html,
+                                          }}
+                                        />
+                                      ))}
+                                  </ul>
+                                </div>
+                              ))}
+                          </div>
+                        )}
+
+                        {section.type === 'project' && (
+                          <div
+                            className="flex flex-col"
+                            style={{ gap: `${resolved.itemGap}px` }}
+                          >
+                            {section.data.items
+                              .filter((item) => item.visible)
+                              .map((item) => (
+                                <div key={item.id}>
+                                  <div className="flex items-baseline justify-between gap-4">
+                                    <div
+                                      style={textStyleToCss(
+                                        resolved.itemTitle,
+                                        resume.globalTheme.fontFamily,
+                                      )}
+                                    >
+                                      {item.name}
+                                    </div>
+                                    <div
+                                      className="shrink-0 tabular-nums"
+                                      style={textStyleToCss(
+                                        resolved.itemSubtitle,
+                                        resume.globalTheme.fontFamily,
+                                      )}
+                                    >
+                                      {item.dateRange}
+                                    </div>
+                                  </div>
+                                  {item.role && (
+                                    <div
+                                      className="mt-0.5 mb-1"
+                                      style={textStyleToCss(
+                                        resolved.itemSubtitle,
+                                        resume.globalTheme.fontFamily,
+                                      )}
+                                    >
+                                      {item.role}
+                                    </div>
+                                  )}
+                                  {item.metaFields
+                                    .filter((m) => m.visible)
+                                    .map((meta) => (
+                                      <p
+                                        key={meta.id}
+                                        className="mt-0 mb-1"
+                                        style={textStyleToCss(
+                                          resolved.body,
+                                          resume.globalTheme.fontFamily,
+                                        )}
+                                      >
+                                        <strong>{meta.label}：</strong>
+                                        <span
+                                          dangerouslySetInnerHTML={{
+                                            __html: meta.valueHtml,
+                                          }}
+                                        />
+                                      </p>
                                     ))}
-                                </ul>
-                              </div>
-                            ))}
-                        </div>
-                      )}
+                                  <ul
+                                    className="m-0 space-y-1 pl-4"
+                                    style={textStyleToCss(
+                                      resolved.body,
+                                      resume.globalTheme.fontFamily,
+                                    )}
+                                  >
+                                    {item.bullets
+                                      .filter((b) => b.visible)
+                                      .map((b) => (
+                                        <li
+                                          key={b.id}
+                                          dangerouslySetInnerHTML={{
+                                            __html: b.html,
+                                          }}
+                                        />
+                                      ))}
+                                  </ul>
+                                </div>
+                              ))}
+                          </div>
+                        )}
 
-                      {section.type === 'education' && (
-                        <div
-                          className="flex flex-col"
-                          style={{ gap: `${resolved.itemGap}px` }}
-                        >
-                          {section.data.items
-                            .filter((item) => item.visible)
-                            .map((item) => (
-                              <div key={item.id}>
-                                <div className="flex items-baseline justify-between gap-4">
-                                  <div
-                                    style={textStyleToCss(
-                                      resolved.itemTitle,
-                                      resume.globalTheme.fontFamily,
-                                    )}
-                                  >
-                                    {item.school}
+                        {section.type === 'education' && (
+                          <div
+                            className="flex flex-col"
+                            style={{ gap: `${resolved.itemGap}px` }}
+                          >
+                            {section.data.items
+                              .filter((item) => item.visible)
+                              .map((item) => (
+                                <div key={item.id}>
+                                  <div className="flex items-baseline justify-between gap-4">
+                                    <div
+                                      style={textStyleToCss(
+                                        resolved.itemTitle,
+                                        resume.globalTheme.fontFamily,
+                                      )}
+                                    >
+                                      {item.school}
+                                    </div>
+                                    <div
+                                      className="shrink-0 tabular-nums"
+                                      style={textStyleToCss(
+                                        resolved.itemSubtitle,
+                                        resume.globalTheme.fontFamily,
+                                      )}
+                                    >
+                                      {item.dateRange}
+                                    </div>
                                   </div>
-                                  <div
-                                    className="shrink-0 tabular-nums"
-                                    style={textStyleToCss(
-                                      resolved.itemSubtitle,
-                                      resume.globalTheme.fontFamily,
-                                    )}
-                                  >
-                                    {item.dateRange}
+                                  <div className="mt-0.5 flex items-baseline justify-between gap-4">
+                                    <div
+                                      style={textStyleToCss(
+                                        resolved.itemSubtitle,
+                                        resume.globalTheme.fontFamily,
+                                      )}
+                                    >
+                                      {item.major}
+                                    </div>
+                                    <div
+                                      style={textStyleToCss(
+                                        resolved.itemSubtitle,
+                                        resume.globalTheme.fontFamily,
+                                      )}
+                                    >
+                                      {item.location}
+                                    </div>
                                   </div>
                                 </div>
-                                <div className="mt-0.5 flex items-baseline justify-between gap-4">
-                                  <div
-                                    style={textStyleToCss(
-                                      resolved.itemSubtitle,
-                                      resume.globalTheme.fontFamily,
-                                    )}
-                                  >
-                                    {item.major}
-                                  </div>
-                                  <div
-                                    style={textStyleToCss(
-                                      resolved.itemSubtitle,
-                                      resume.globalTheme.fontFamily,
-                                    )}
-                                  >
-                                    {item.location}
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-                        </div>
-                      )}
+                              ))}
+                          </div>
+                        )}
 
-                      {section.type === 'custom-text' && (
-                        <div
-                          style={textStyleToCss(
-                            resolved.body,
-                            resume.globalTheme.fontFamily,
-                          )}
-                          dangerouslySetInnerHTML={{ __html: section.data.html }}
-                        />
-                      )}
-                    </section>
-                  );
-                })}
-            </article>
+                        {section.type === 'custom-text' && (
+                          <div
+                            style={textStyleToCss(
+                              resolved.body,
+                              resume.globalTheme.fontFamily,
+                            )}
+                            dangerouslySetInnerHTML={{
+                              __html: section.data.html,
+                            }}
+                          />
+                        )}
+                      </section>
+                    );
+                  })}
+              </article>
+            </div>
           </div>
         </div>
       </main>
 
-      {/* 底部居中悬浮光学液态玻璃缩放胶囊（随左侧栏开关自动与右侧预览区居中对齐） */}
+      {/* 底部居中悬浮光学液态玻璃缩放胶囊（随左侧栏弹性宽度与右侧预览区实时居中对齐） */}
       <div
-        className={`studio-chrome fixed bottom-5 z-30 -translate-x-1/2 transition-[left] duration-200 ${
-          sidebarCollapsed ? 'left-1/2' : 'left-1/2 lg:left-[calc(50%+182px)]'
-        }`}
+        className="studio-chrome fixed bottom-5 z-30 -translate-x-1/2 transition-[left] duration-150"
+        style={{
+          left: isDockedSidebar
+            ? `calc(50% + ${(renderedSidebarWidth + 24) / 2}px)`
+            : '50%',
+        }}
       >
         <Glass className="studio-glass-pill flex items-center gap-3 rounded-full px-4 py-1.5">
           <span className="studio-muted tabular-nums text-[12px] font-medium">
@@ -855,7 +954,7 @@ export function App() {
             style={{ backgroundColor: 'var(--lg-separator)' }}
           />
           <span className="tabular-nums w-10 text-center text-[12px] font-semibold">
-            {zoom}%
+            {Math.round(effectiveScale * 100)}%
           </span>
           <Stepper
             size="sm"
