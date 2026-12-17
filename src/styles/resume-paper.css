@@ -14,6 +14,21 @@
     "Inter", -apple-system, sans-serif;
 }
 
+/* 恢复 Tailwind Preflight 重置的列表项目符号，保证简历要点圆点清晰还原 */
+.resume-paper ul {
+  list-style-type: disc;
+  list-style-position: outside;
+}
+
+.resume-paper ol {
+  list-style-type: decimal;
+  list-style-position: outside;
+}
+
+.resume-paper li::marker {
+  color: currentColor;
+}
+
 .resume-section-box {
   position: relative;
   border-radius: 2px;
