@@ -316,3 +316,25 @@ body.sort-drag-grabbing,
 body.sort-drag-grabbing * {
   cursor: grabbing !important;
 }
+
+/* 左侧操作栏顶部按钮组：统一 28px 圆形玻璃尺寸，契合 13px 标题文字比例 */
+.sidebar-header-actions {
+  --lg-control-size: 28px;
+  --lg-control-pad: 10px;
+  --lg-control-font: 13px;
+}
+
+/* 紧凑版 Glisse Switch（等比缩放 0.76，轨道与滑块行程 100% 同步，呈标准小号胶囊） */
+.studio-switch-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 48px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.studio-switch-wrap .lg-switch {
+  transform: scale(0.76);
+  transform-origin: right center;
+}

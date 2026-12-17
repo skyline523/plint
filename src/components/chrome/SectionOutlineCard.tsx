@@ -202,15 +202,17 @@ export function SectionOutlineCard({
                       <label className="studio-muted text-[11.5px] font-medium">
                         模块标题文字
                       </label>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         <span className="studio-muted text-[11px]">显示标题</span>
-                        <Switch
-                          aria-label="显示模块标题"
-                          checked={section.showTitle}
-                          onCheckedChange={(showTitle) =>
-                            updateSectionMeta(section.id, { showTitle })
-                          }
-                        />
+                        <span className="studio-switch-wrap">
+                          <Switch
+                            aria-label="显示模块标题"
+                            checked={section.showTitle}
+                            onCheckedChange={(showTitle) =>
+                              updateSectionMeta(section.id, { showTitle })
+                            }
+                          />
+                        </span>
                       </div>
                     </div>
                     <Input
@@ -294,15 +296,17 @@ export function SectionOutlineCard({
                     <span className="text-[12.5px] font-medium">
                       显示标题分割线
                     </span>
-                    <Switch
-                      aria-label="显示标题分割线"
-                      checked={resolved.divider.visible}
-                      onCheckedChange={(checked) =>
-                        updateSectionStyle(section.id, {
-                          divider: { visible: checked },
-                        })
-                      }
-                    />
+                    <span className="studio-switch-wrap">
+                      <Switch
+                        aria-label="显示标题分割线"
+                        checked={resolved.divider.visible}
+                        onCheckedChange={(checked) =>
+                          updateSectionStyle(section.id, {
+                            divider: { visible: checked },
+                          })
+                        }
+                      />
+                    </span>
                   </div>
                 )}
               </div>

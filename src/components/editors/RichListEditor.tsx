@@ -15,6 +15,7 @@ export function RichListEditor({ section }: RichListEditorProps) {
       onChange={(items) =>
         updateSectionData<'rich-list'>(section.id, () => ({ items }))
       }
+      heading="要点内容"
       addLabel="添加要点"
     />
   );

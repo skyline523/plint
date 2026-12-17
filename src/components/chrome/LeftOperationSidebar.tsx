@@ -96,10 +96,10 @@ export function LeftOperationSidebar({
         className="studio-glass-panel flex h-full flex-col overflow-hidden rounded-[24px] p-4"
       >
         {/* 顶部标题 + 排序下拉按钮 + 添加模块菜单 + 一级 Tab 切换 */}
-        <div className="mb-3.5 space-y-2.5">
-          <div className="flex items-center justify-between gap-2 px-0.5">
-            <div className="flex items-center gap-2">
-              <span className="text-[13px] font-semibold tracking-wide">
+        <div className="mb-3 space-y-2.5">
+          <div className="flex min-h-[30px] items-center justify-between gap-2 px-1">
+            <div className="flex min-w-0 items-baseline gap-2">
+              <span className="text-[13.5px] font-semibold tracking-wide">
                 简历操作面板
               </span>
               <span className="studio-muted tabular-nums text-[11px]">
@@ -107,11 +107,11 @@ export function LeftOperationSidebar({
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="sidebar-header-actions flex shrink-0 items-center gap-1.5">
               <SectionSortPopover />
               <Menu
                 aria-label="添加简历模块"
-                icon={<Plus className="h-4 w-4" />}
+                icon={<Plus className="h-3.5 w-3.5" />}
                 align="end"
                 items={addMenuItems}
               />
