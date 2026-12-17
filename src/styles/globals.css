@@ -1,11 +1,6 @@
 @import "tailwindcss";
 @import "glisse/styles.css";
 
-/* 启用 Apple 连续超椭圆圆角（支持的现代浏览器自动生效） */
-:root {
-  --lg-corner-shape: squircle;
-}
-
 /* ==================== 浅色工作室主题（与 Glisse data-theme="light" 同步） ==================== */
 :root,
 :root[data-theme="light"] {
