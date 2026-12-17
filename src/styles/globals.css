@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@import "glisse/styles.css";
+
+:root {
+  --studio-bg-base: #eceef2;
+  --studio-bg-glow-a: rgba(255, 255, 255, 0.72);
+  --studio-bg-glow-b: rgba(203, 213, 225, 0.42);
+  --studio-text: #111827;
+  --studio-text-muted: #6b7280;
+  --studio-focus-ring: rgba(0, 122, 255, 0.45);
+  --paper-shadow:
+    0 10px 36px rgba(15, 23, 42, 0.08),
+    0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+[data-studio-theme="dark"] {
+  --studio-bg-base: #121418;
+  --studio-bg-glow-a: rgba(51, 65, 85, 0.35);
+  --studio-bg-glow-b: rgba(15, 23, 42, 0.55);
+  --studio-text: #f3f4f6;
+  --studio-text-muted: #9ca3af;
+  --studio-focus-ring: rgba(10, 132, 255, 0.55);
+  --paper-shadow:
+    0 20px 56px rgba(0, 0, 0, 0.48),
+    0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Inter",
+    "Microsoft YaHei", sans-serif;
+  background-color: var(--studio-bg-base);
+  background-image:
+    radial-gradient(circle at 18% 12%, var(--studio-bg-glow-a), transparent 46%),
+    radial-gradient(circle at 82% 84%, var(--studio-bg-glow-b), transparent 52%);
+  background-attachment: fixed;
+  color: var(--studio-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

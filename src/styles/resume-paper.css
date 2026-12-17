@@ -1,0 +1,31 @@
+/* A4 简历纸面层：与工作台浅/深主题和玻璃效果物理隔离 */
+
+.resume-paper {
+  width: 210mm;
+  min-height: 297mm;
+  background-color: #ffffff;
+  color: #111111;
+  box-shadow: var(--paper-shadow);
+  box-sizing: border-box;
+  position: relative;
+  text-rendering: optimizeLegibility;
+  font-family:
+    "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei",
+    "Inter", -apple-system, sans-serif;
+}
+
+.resume-section-box {
+  position: relative;
+  border-radius: 2px;
+  transition: outline-color 120ms ease;
+  outline: 1.5px solid transparent;
+  outline-offset: 4px;
+}
+
+.resume-section-box:hover {
+  outline: 1.5px dashed rgba(0, 122, 255, 0.35);
+}
+
+.resume-section-box[data-selected="true"] {
+  outline: 1.5px solid var(--studio-focus-ring);
+}

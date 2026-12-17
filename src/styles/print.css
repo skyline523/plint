@@ -1,0 +1,61 @@
+/* 高保真矢量 PDF 打印隔离规则 */
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .studio-chrome,
+  .page-break-guide {
+    display: none !important;
+  }
+
+  .resume-canvas-stage {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .resume-canvas-scale {
+    transform: none !important;
+    width: 210mm !important;
+    margin: 0 !important;
+  }
+
+  .resume-paper {
+    width: 210mm !important;
+    min-height: auto !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+  }
+
+  .resume-section-box,
+  .resume-section-box:hover,
+  .resume-section-box[data-selected="true"] {
+    outline: none !important;
+  }
+
+  .resume-section-header {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .resume-item-keep-together {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

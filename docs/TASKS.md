@@ -1,0 +1,138 @@
+# 分阶段开发任务清单（TASKS）
+
+> **文档版本**：v1.0  
+> **创建日期**：2026-12-17  
+> **关联文档**：[PRD.md](./PRD.md) · [DESIGN.md](./DESIGN.md) · [ARCHITECTURE.md](./ARCHITECTURE.md)  
+> **执行策略**：先完成 M0–M5（完整 MVP，可直接投入个人日常使用并导出高质量简历），再推进 M6（P1 效率增强与多模板扩充）。
+
+---
+
+## 里程碑总览
+
+| 阶段 | 名称 | 核心目标 | 优先级 |
+| :--- | :--- | :--- | :---: |
+| **M0** | 项目脚手架与基础设施 | 初始化 React + Vite + TS + Glisse + Tailwind 工程并验证渲染与打印链路 | P0 |
+| **M1** | 核心模型、状态与基准模板 | 完成 Schema、三层样式引擎、Undo/Redo、IndexedDB 与《极简经典单栏》1:1 数据 | P0 |
+| **M2** | A4 画布与 6 类模块渲染 | 在纯白 A4 纸面上高保真还原参考简历，并具备实时分页提示线与缩放 | P0 |
+| **M3** | Glisse 工作台与内容编辑 | 搭建 Liquid Glass 悬浮工作台、模块拖拽排序、结构化表单与 Tiptap 行内富文本 | P0 |
+| **M4** | 模块级精细样式自定义 | 实现每个模块的标题、字号、颜色、格式、对齐方式、分割线独立配置与重置/同步 | P0 |
+| **M5** | 模板库、矢量 PDF 与 JSON | 上线模板库弹窗、精准 `@media print` PDF 导出、JSON 导入导出与快捷键 | P0 |
+| **M6** | P1 效率增强与模板扩展 | 另存为自定义模板、多简历管理抽屉、新增 2 套极简模板、一键紧凑度调节 | P1 |
+
+---
+
+## M0：项目脚手架与基础设施（Bootstrap）
+
+- [x] **T0.1 初始化 Vite + React 19 + TypeScript 工程**
+  - 使用 `pnpm` 初始化工程结构，配置 `tsconfig.json` 路径别名（`@/* -> src/*`）。
+- [x] **T0.2 安装核心依赖并验证 Glisse**
+  - 安装 `glisse`、`tailwindcss`、`lucide-react`、`zustand`、`zundo`、`idb-keyval`、`zod`、`@dnd-kit/core`、`@dnd-kit/sortable`、`@dnd-kit/utilities`、`@tiptap/react`、`@tiptap/pm` 及按需 Tiptap 扩展。
+  - 引入 `glisse/styles.css`，编写最小验证页确认 Glisse `Glass`、`Toolbar`、`Button`、`SegmentedControl`、`Slider`、`Dialog` 正常渲染无样式冲突。
+- [x] **T0.3 建立样式隔离层**
+  - 创建 `src/styles/globals.css`（工作台浅色/深色背景变量与 Tailwind 层）、`src/styles/resume-paper.css`（纯白 A4 纸面排版基础）、`src/styles/print.css`（`@media print` 与 `@page` 隔离规则）。
+
+**M0 验收标准**：`pnpm dev` 启动无报错；Glisse 玻璃组件与 Tailwind 布局共存正常；TypeScript 与生产构建 `pnpm build` 通过。
+
+---
+
+## M1：核心数据模型、样式引擎与基准模板（Core Engine）
+
+- [ ] **T1.1 定义 TypeScript Schema 与 Zod 校验规则**
+  - 实现 `src/types/resume.ts`（`TextStyleConfig`、`DividerStyleConfig`、`SectionStyleOverride`、`ResumeSection`、`GlobalThemeConfig`、`ResumeDocument`、`ResumeTemplate` 及 6 类模块的强类型 `data` 定义）。
+  - 实现 `src/types/schema.ts` 的 Zod 校验器，保障 JSON 导入安全。
+- [ ] **T1.2 实现三层样式解析引擎**
+  - 编写 `src/core/styleResolver.ts`：`resolveSectionStyle()`、`hasSectionOverride()`、样式转 CSS Properties 辅助函数。
+- [ ] **T1.3 实现内置基准模板《极简经典单栏（Classic Minimal）》**
+  - 编写 `src/templates/classicMinimal.ts`，1:1 映射参考简历（《李桐-个人简历》）的默认边距、字号、字重、行高、居中头部、细实分割线与模块间距。
+  - 编写 `src/templates/sampleData.ts`（提供参考简历底稿结构与通用脱敏示例数据两份预设）。
+- [ ] **T1.4 搭建双 Store 与持久化层**
+  - 实现 `src/store/useUIStore.ts`（选中模块、左右面板折叠、当前 Tab、缩放比、工作台主题、弹窗状态）。
+  - 实现 `src/store/useResumeStore.ts`（集成 `zundo` Undo/Redo 历史栈，提供模块增删改/排序/显隐/样式覆盖/重置/同步/切换模板等全套 Actions）。
+  - 实现 `src/core/storage.ts`（IndexedDB 防抖自动保存 + 首次启动自动载入默认模板）。
+
+**M1 验收标准**：通过控制台或单元测试验证样式合并优先级、重置覆盖、Undo/Redo 回退及刷新后数据自动恢复。
+
+---
+
+## M2：A4 简历画布与 6 类模块渲染内核（Canvas Renderer）
+
+- [ ] **T2.1 搭建 A4 纸面容器与实时分页线**
+  - 实现 `src/core/pagination.ts` 与 `src/components/canvas/ResumeCanvas.tsx`：按 A4 物理比例（`210mm` / `794px` 基宽）渲染纯白纸面，接入 `ResizeObserver` 自动计算页数并在每页边界叠加非打印虚线提示条。
+- [ ] **T2.2 实现统一模块外壳 `SectionWrapper`**
+  - 渲染模块标题（支持显隐、自定义文案、字号/颜色/字重/斜体/下划线/字距/对齐）与分割线（实线/虚线/左竖线/无、粗细、颜色）。
+  - 实现画布悬停虚线轮廓、选中高亮轮廓（无位移 `outline`）、悬浮快捷操作小条（上移/下移/隐藏/复制/删除）与 Glisse `ContextMenu` 右键菜单。
+- [ ] **T2.3 实现 6 类模块渲染器**
+  - `HeaderSection`：居中/左/右对齐姓名、动态联系信息行与基础标签行、自定义分隔符（`|` / `·` / `/`）。
+  - `RichListSection`：要点列表（对应“个人优势”），支持列表符号切换与行内富文本渲染。
+  - `ExperienceSection`：左右两端分布头部（公司 + 时间）、岗位副标题、富文本要点列表。
+  - `ProjectSection`：左右两端分布头部（项目名 + 周期）、角色副标题、可开关的元数据行（`项目简介：`、`技术栈：`）、核心成果要点列表。
+  - `EducationSection`：双行左右两端分布（学校+时间 / 专业+地点）。
+  - `CustomTextSection`：自由自定义富文本模块。
+
+**M2 验收标准**：填入参考简历内容后，画布呈现与参考 PDF 在版式结构、视觉节奏与分页位置上高度一致。
+
+---
+
+## M3：Glisse Liquid Glass 悬浮工作台与内容编辑（Studio Chrome）
+
+- [ ] **T3.1 搭建顶部悬浮 `TopToolbar` 与底部悬浮 `BottomZoomBar`**
+  - 顶部使用 Glisse `Toolbar`：简历标题可点击重命名、打开模板库、撤销/重做（显示禁用状态）、切换左右侧栏、切换浅色/深色工作台、JSON 导入导出菜单、导出 PDF 主按钮。
+  - 底部使用 Glisse `Glass` 胶囊：实时页数（如 `共 2 页`）、缩放 `Stepper`/`Button`（`50%–150%`）、一键“适应宽度”、纯净预览切换。
+- [ ] **T3.2 搭建左侧悬浮 `LeftSidebar`（模块大纲 + 内容表单）**
+  - 使用 Glisse `SegmentedControl` 切换「模块大纲」与「内容编辑」。
+  - **模块大纲**：基于 `@dnd-kit/sortable` 实现流畅拖拽排序、眼睛显隐开关、复制/删除操作，底部「添加模块」菜单（支持新增 6 类模块）。
+  - **内容编辑**：点击画布模块或大纲项后，自动切入对应模块的结构化编辑表单（`HeaderEditor`、`RichListEditor`、`ExperienceEditor`、`ProjectEditor`、`EducationEditor`、`CustomTextEditor`），支持模块内部条目拖拽排序、新增、折叠、隐藏与删除。
+- [ ] **T3.3 集成轻量 `RichTextEditor`（Tiptap + Glisse Glass 气泡栏）**
+  - 封装支持加粗、斜体、下划线、删除线、局部改色、插入链接、列表与 Markdown 快捷键的轻量富文本输入组件。
+  - 选中文本时浮现 Glisse `Glass` 格式工具条，同时支持画布双击快速聚焦编辑。
+
+**M3 验收标准**：用户无需修改代码即可在工作台中完整录入、增删、排序、隐藏所有模块与条目，并流畅使用行内加粗和列表排版。
+
+---
+
+## M4：模块级与全局样式精细自定义面板（Style Inspector）
+
+- [ ] **T4.1 封装右侧样式面板基础微控件**
+  - `InspectorGroup`（可折叠属性分组，支持显示“已自定义”小蓝点）。
+  - `ColorSwatchPicker`（内置 8 色极简色板 + 原生取色器 + Hex 输入框）。
+- [ ] **T4.2 实现「模块样式」全维度自定义面板**
+  - **标题与分割线组**：标题文案输入框、显示标题 `Switch`、标题对齐 `SegmentedControl`（左/中/右）、分割线开关与样式（实线/虚线/左竖条/无）、分割线粗细 `Stepper`、分割线颜色。
+  - **字号与间距组**：模块标题字号、条目主标题字号、次级信息字号、正文字号、行高 `Slider/Stepper`、模块上下外边距与条目间距。
+  - **颜色配置组**：标题色、分割线色、条目主标题色、次级信息色、正文色。
+  - **格式与对齐组**：标题与正文分别支持字重 `Select`（300–700）、斜体/下划线开关、字间距、局部字体覆写、列表符号样式（`•` / `◦` / `-` / `1.` / 无）、正文对齐方式 `SegmentedControl`（左对齐 / 两端对齐 / 居中 / 右对齐）；头部模块专属对齐与分隔符配置。
+  - **底部效率操作栏**：「恢复全局默认」按钮 + 「同步当前样式到全部模块」按钮。
+- [ ] **T4.3 实现「全局页面样式」面板**
+  - 配置全局字体族、A4 页边距（上/下/左右 `mm`）、全局基础色与默认模块样式。
+
+**M4 验收标准**：任意选中一个模块修改其标题文字、大小、颜色、格式和对齐方式，画布实时无卡顿更新；其他未覆盖模块保持独立；点击重置可精准还原全局默认。
+
+---
+
+## M5：模板库、矢量 PDF 导出与数据便携（MVP 闭环）
+
+- [ ] **T5.1 实现模板库弹窗 `TemplateDialog`**
+  - 使用 Glisse `Dialog` + `SegmentedControl`（全部 / 内置极简 / 我的模板）。
+  - 渲染真实缩略比例的模板预览卡片，首推 **`极简经典单栏（参考简历同款）`**。
+  - 支持「应用到当前简历（保留内容，可选是否重置模块独立覆盖）」与「以此模板新建简历（可选预置参考底稿或空白示例）」。
+- [ ] **T5.2 完善无损矢量 PDF 导出**
+  - 实现 `exportToPdf()`：自动临时同步 `document.title` 为简历名称 → 触发 `window.print()` → 还原标题。
+  - 实测 Chrome / Edge 导出 PDF：核验无工作台 UI 残留、页边距精确、标题不孤立页底、文字可选中复制、链接可点击。
+- [ ] **T5.3 实现 JSON 导入/导出与全局快捷键**
+  - 实现单份简历 JSON 导出（带时间戳文件名）及 Zod 校验导入（含错误友好提示）。
+  - 绑定高频快捷键：`Ctrl/Cmd + Z`（撤销）、`Ctrl/Cmd + Shift + Z`（重做）、`Ctrl/Cmd + \`（纯净预览）、`Ctrl/Cmd + P`（导出 PDF）。
+
+**M5 验收标准**：完成全部 PRD P0 验收条目，即可投入个人真实简历编辑与投递使用。
+
+---
+
+## M6：P1 体验增强与扩展（Post-MVP）
+
+- [ ] **T6.1 保存当前简历为自定义模板**
+  - 顶栏与模板库提供「另存为我的模板」弹窗，填写名称/简介后存入 `customTemplates`，支持在模板库管理（重命名/删除）。
+- [ ] **T6.2 扩充内置极简模板变体**
+  - 新增 `现代左对齐极简（Left-Aligned Modern）`：头部左对齐 + 左侧细竖线模块标题。
+  - 新增 `纯粹留白极简（Pure Whitespace）`：无分割线、拉宽中文标题字距、纯粹靠留白与字重区分层级。
+- [ ] **T6.3 多份简历管理抽屉 `ResumeSheet`**
+  - 使用 Glisse `Sheet` 实现多版本简历切换、新建、一键复制副本、重命名与删除。
+- [ ] **T6.4 一键紧凑度调节（防多出几行跨页）**
+  - 在底部缩放条或全局面板提供「宽松 / 标准 / 紧凑」三档预设，等比微调行高、段距与页边距，快速将简历控制在理想页数（如 1 页或 2 页）。
