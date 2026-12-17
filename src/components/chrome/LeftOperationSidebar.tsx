@@ -1,18 +1,4 @@
 import type { MutableRefObject } from 'react';
-import {
-  closestCenter,
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core';
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
 import { Glass, Menu, Stepper, type MenuEntry } from 'glisse';
 import {
   Briefcase,
@@ -28,7 +14,8 @@ import { GlassScrollArea } from '@/components/controls/GlassScrollArea';
 import { useActiveResume, useResumeStore } from '@/store/useResumeStore';
 import { useUIStore } from '@/store/useUIStore';
 import type { SectionType } from '@/types/resume';
-import { SortableSectionCard } from './SortableSectionCard';
+import { SectionOutlineCard } from './SectionOutlineCard';
+import { SectionSortPopover } from './SectionSortPopover';
 
 interface LeftOperationSidebarProps {
   width: number;
@@ -41,7 +28,6 @@ export function LeftOperationSidebar({
 }: LeftOperationSidebarProps) {
   const resume = useActiveResume();
   const addSection = useResumeStore((s) => s.addSection);
-  const reorderSections = useResumeStore((s) => s.reorderSections);
   const updateGlobalTheme = useResumeStore((s) => s.updateGlobalTheme);
   const setCompactnessPreset = useResumeStore((s) => s.setCompactnessPreset);
 
@@ -51,29 +37,10 @@ export function LeftOperationSidebar({
   const sidebarMode = useUIStore((s) => s.sidebarMode);
   const setSidebarMode = useUIStore((s) => s.setSidebarMode);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 6 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const fromIndex = resume.sections.findIndex((s) => s.id === active.id);
-    const toIndex = resume.sections.findIndex((s) => s.id === over.id);
-    if (fromIndex >= 0 && toIndex >= 0) {
-      reorderSections(fromIndex, toIndex);
-    }
-  };
-
   const handleAddModule = (type: SectionType) => {
     const newId = addSection(type, selectedSectionId ?? undefined);
     setSidebarMode('modules');
-    setSectionPanelTab('content');
+    setSectionPanelTab(newId, 'content');
     selectSection(newId);
     requestAnimationFrame(() => {
       outlineItemRefs.current[newId]?.scrollIntoView({
@@ -128,7 +95,7 @@ export function LeftOperationSidebar({
         variant="regular"
         className="studio-glass-panel flex h-full flex-col overflow-hidden rounded-[24px] p-4"
       >
-        {/* 顶部标题 + 添加模块菜单 + 一级 Tab 切换 */}
+        {/* 顶部标题 + 排序下拉按钮 + 添加模块菜单 + 一级 Tab 切换 */}
         <div className="mb-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2 px-0.5">
             <div className="flex items-center gap-2">
@@ -140,12 +107,15 @@ export function LeftOperationSidebar({
               </span>
             </div>
 
-            <Menu
-              aria-label="添加简历模块"
-              icon={<Plus className="h-4 w-4" />}
-              align="end"
-              items={addMenuItems}
-            />
+            <div className="flex items-center gap-1.5">
+              <SectionSortPopover />
+              <Menu
+                aria-label="添加简历模块"
+                icon={<Plus className="h-4 w-4" />}
+                align="end"
+                items={addMenuItems}
+              />
+            </div>
           </div>
 
           <FluidSegmentedControl
@@ -167,28 +137,17 @@ export function LeftOperationSidebar({
             bottomInset={4}
             rightInset={0}
           >
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={resume.sections.map((s) => s.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                {resume.sections.map((section) => (
-                  <SortableSectionCard
-                    key={section.id}
-                    section={section}
-                    globalTheme={resume.globalTheme}
-                    isExpanded={selectedSectionId === section.id}
-                    registerRef={(el) => {
-                      outlineItemRefs.current[section.id] = el;
-                    }}
-                  />
-                ))}
-              </SortableContext>
-            </DndContext>
+            {resume.sections.map((section) => (
+              <SectionOutlineCard
+                key={section.id}
+                section={section}
+                globalTheme={resume.globalTheme}
+                isExpanded={selectedSectionId === section.id}
+                registerRef={(el) => {
+                  outlineItemRefs.current[section.id] = el;
+                }}
+              />
+            ))}
           </GlassScrollArea>
         ) : (
           /* 全局页面设置模式 */

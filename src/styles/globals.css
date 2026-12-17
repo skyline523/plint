@@ -271,3 +271,53 @@ body {
   color: #007aff;
   text-decoration: underline;
 }
+
+/* ==================== 大纲右侧快捷按钮 hover 态（显式适配浅/深 data-theme） ==================== */
+.outline-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--lg-muted);
+  cursor: pointer;
+  padding: 0;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 120ms ease;
+}
+
+:root[data-theme="light"] .outline-icon-btn:hover,
+:root:not([data-theme="dark"]) .outline-icon-btn:hover {
+  background-color: rgba(15, 23, 42, 0.11);
+  color: var(--lg-foreground);
+}
+
+:root[data-theme="dark"] .outline-icon-btn:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: var(--lg-foreground);
+}
+
+.outline-icon-btn:active {
+  transform: scale(0.93);
+}
+
+.outline-icon-btn-danger:hover {
+  background-color: rgba(255, 56, 60, 0.16) !important;
+  color: #ff383c !important;
+}
+
+/* 排序拖拽超出下拉框范围时强制全局显示禁止光标 */
+body.sort-drag-forbidden,
+body.sort-drag-forbidden * {
+  cursor: not-allowed !important;
+}
+
+body.sort-drag-grabbing,
+body.sort-drag-grabbing * {
+  cursor: grabbing !important;
+}

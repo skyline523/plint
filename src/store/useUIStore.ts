@@ -8,7 +8,7 @@ export type ActiveModal = 'none' | 'templates' | 'resumes' | 'save-template';
 export interface UIState {
   selectedSectionId: string | null;
   sidebarMode: SidebarMode;
-  sectionPanelTab: SectionPanelTab;
+  sectionTabs: Record<string, SectionPanelTab>;
   sidebarCollapsed: boolean;
   previewOnly: boolean;
   zoom: number;
@@ -19,7 +19,7 @@ export interface UIState {
   selectSection: (sectionId: string | null) => void;
   toggleSectionExpanded: (sectionId: string) => void;
   setSidebarMode: (mode: SidebarMode) => void;
-  setSectionPanelTab: (tab: SectionPanelTab) => void;
+  setSectionPanelTab: (sectionId: string, tab: SectionPanelTab) => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebar: () => void;
   togglePreviewOnly: () => void;
@@ -37,7 +37,7 @@ const MAX_ZOOM = 150;
 export const useUIStore = create<UIState>((set) => ({
   selectedSectionId: null,
   sidebarMode: 'modules',
-  sectionPanelTab: 'style',
+  sectionTabs: {},
   sidebarCollapsed: false,
   previewOnly: false,
   zoom: 95,
@@ -59,7 +59,10 @@ export const useUIStore = create<UIState>((set) => ({
     })),
 
   setSidebarMode: (sidebarMode) => set({ sidebarMode }),
-  setSectionPanelTab: (sectionPanelTab) => set({ sectionPanelTab }),
+  setSectionPanelTab: (sectionId, tab) =>
+    set((state) => ({
+      sectionTabs: { ...state.sectionTabs, [sectionId]: tab },
+    })),
   setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
   toggleSidebar: () =>
     set((state) => ({

@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Color } from '@tiptap/extension-color';
-import { TextStyle } from '@tiptap/extension-text-style';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import {
@@ -22,13 +20,6 @@ export interface RichTextEditorProps {
   multiline?: boolean;
   minHeight?: number;
 }
-
-const INLINE_COLOR_PRESETS = [
-  { label: '纯黑', hex: '#111111' },
-  { label: '深蓝', hex: '#1E3A5F' },
-  { label: '墨绿', hex: '#1E463A' },
-  { label: '酒红', hex: '#5C1F2B' },
-] as const;
 
 /** 单条要点输出时去掉最外层单个 <p>...</p>，避免 <li> 内产生多余段落边距 */
 function serializeHtml(rawHtml: string, multiline: boolean): string {
@@ -80,8 +71,6 @@ export function RichTextEditor({
           },
         },
       }),
-      TextStyle,
-      Color,
     ],
     content: hydrateHtml(value, multiline),
     editorProps: {
@@ -158,7 +147,7 @@ export function RichTextEditor({
           : 'var(--studio-border-subtle)',
       }}
     >
-      {/* 紧凑行内富文本格式栏（聚焦时高亮激活，保持低干扰） */}
+      {/* 紧凑行内富文本格式栏 */}
       {editor && (
         <div
           className="flex flex-wrap items-center gap-0.5 border-b px-1.5 py-1 transition-opacity"
@@ -211,32 +200,6 @@ export function RichTextEditor({
           >
             <Strikethrough className="h-3.5 w-3.5" />
           </button>
-
-          <span
-            className="mx-0.5 h-3.5 w-px"
-            style={{ backgroundColor: 'var(--studio-border-subtle)' }}
-          />
-
-          {/* 行内局部强调色 */}
-          {INLINE_COLOR_PRESETS.map((preset) => (
-            <button
-              key={preset.hex}
-              type="button"
-              title={`文字颜色：${preset.label}`}
-              aria-label={`文字颜色：${preset.label}`}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => editor.chain().focus().setColor(preset.hex).run()}
-              className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full transition-transform hover:scale-110"
-            >
-              <span
-                className="h-3 w-3 rounded-full"
-                style={{
-                  backgroundColor: preset.hex,
-                  boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.35)',
-                }}
-              />
-            </button>
-          ))}
 
           <span
             className="mx-0.5 h-3.5 w-px"
@@ -300,9 +263,7 @@ export function RichTextEditor({
             title="清除格式"
             aria-label="清除格式"
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() =>
-              editor.chain().focus().unsetAllMarks().unsetColor().run()
-            }
+            onClick={() => editor.chain().focus().unsetAllMarks().run()}
             className="tiptap-tool-btn ml-auto"
           >
             <RemoveFormatting className="h-3.5 w-3.5" />

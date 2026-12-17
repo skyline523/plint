@@ -1,12 +1,9 @@
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { Button, Input, Stepper, Switch } from 'glisse';
 import {
   ChevronRight,
   Copy,
   Eye,
   EyeOff,
-  GripVertical,
   RotateCcw,
   Trash2,
 } from 'lucide-react';
@@ -14,7 +11,6 @@ import { FluidSegmentedControl } from '@/components/controls/FluidSegmentedContr
 import { renderSectionEditor } from '@/components/editors/renderEditor';
 import {
   hasSectionOverride,
-  MINIMAL_COLOR_SWATCHES,
   resolveSectionStyle,
 } from '@/core/styleResolver';
 import { useResumeStore } from '@/store/useResumeStore';
@@ -34,19 +30,19 @@ const SECTION_TYPE_LABEL: Record<SectionType, string> = {
   'custom-text': '自由',
 };
 
-interface SortableSectionCardProps {
+interface SectionOutlineCardProps {
   section: ResumeSection;
   globalTheme: GlobalThemeConfig;
   isExpanded: boolean;
   registerRef: (el: HTMLDivElement | null) => void;
 }
 
-export function SortableSectionCard({
+export function SectionOutlineCard({
   section,
   globalTheme,
   isExpanded,
   registerRef,
-}: SortableSectionCardProps) {
+}: SectionOutlineCardProps) {
   const updateSectionMeta = useResumeStore((s) => s.updateSectionMeta);
   const updateSectionStyle = useResumeStore((s) => s.updateSectionStyle);
   const resetSectionStyle = useResumeStore((s) => s.resetSectionStyle);
@@ -56,17 +52,11 @@ export function SortableSectionCard({
 
   const toggleSectionExpanded = useUIStore((s) => s.toggleSectionExpanded);
   const selectSection = useUIStore((s) => s.selectSection);
-  const sectionPanelTab = useUIStore((s) => s.sectionPanelTab);
+  /* 每个大纲独立持有自己的内容/样式 Tab 状态 */
+  const activeTab = useUIStore(
+    (s) => s.sectionTabs[section.id] ?? 'content',
+  );
   const setSectionPanelTab = useUIStore((s) => s.setSectionPanelTab);
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: section.id });
 
   const customized = hasSectionOverride(section.styleOverride);
   const resolved = resolveSectionStyle(
@@ -75,21 +65,10 @@ export function SortableSectionCard({
     section.styleOverride,
   );
 
-  const dragStyle = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 30 : undefined,
-    opacity: isDragging ? 0.85 : 1,
-  };
-
   return (
     <div
-      ref={(node) => {
-        setNodeRef(node);
-        registerRef(node);
-      }}
+      ref={registerRef}
       style={{
-        ...dragStyle,
         backgroundColor: isExpanded
           ? 'var(--studio-surface-subtle)'
           : 'transparent',
@@ -99,7 +78,7 @@ export function SortableSectionCard({
       }}
       className="overflow-hidden rounded-2xl border transition-[border-color,background-color] duration-200"
     >
-      {/* 大纲标题栏：左侧拖拽手柄 + 展开箭头 + 标题 + 快捷显隐/复制/删除 */}
+      {/* 大纲标题栏：点击展开/收起 + 右侧带清晰 hover 的复制/显隐/删除按钮 */}
       <div
         role="button"
         tabIndex={0}
@@ -111,7 +90,7 @@ export function SortableSectionCard({
             toggleSectionExpanded(section.id);
           }
         }}
-        className="flex cursor-pointer items-center justify-between gap-1.5 px-2.5 py-2.5 select-none transition-colors"
+        className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 select-none transition-colors"
         style={{
           backgroundColor: isExpanded
             ? 'var(--studio-surface-active)'
@@ -119,20 +98,7 @@ export function SortableSectionCard({
           opacity: section.visible ? 1 : 0.52,
         }}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
-          {/* 拖拽排序手柄 */}
-          <button
-            type="button"
-            aria-label="拖拽排序模块"
-            title="按住拖拽调整模块顺序"
-            {...attributes}
-            {...listeners}
-            onClick={(e) => e.stopPropagation()}
-            className="studio-muted flex h-6 w-5 shrink-0 cursor-grab items-center justify-center rounded-md hover:bg-black/5 active:cursor-grabbing dark:hover:bg-white/10"
-          >
-            <GripVertical className="h-3.5 w-3.5" />
-          </button>
-
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <ChevronRight
             className={`studio-muted h-4 w-4 shrink-0 transition-transform duration-250 ease-out ${
               isExpanded ? 'rotate-90' : ''
@@ -169,7 +135,7 @@ export function SortableSectionCard({
               const newId = duplicateSection(section.id);
               if (newId) selectSection(newId);
             }}
-            className="studio-muted flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+            className="outline-icon-btn"
           >
             <Copy className="h-3.5 w-3.5" />
           </button>
@@ -178,7 +144,7 @@ export function SortableSectionCard({
             title={section.visible ? '隐藏模块' : '显示模块'}
             aria-label={section.visible ? '隐藏模块' : '显示模块'}
             onClick={() => toggleSectionVisibility(section.id)}
-            className="studio-muted flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+            className="outline-icon-btn"
           >
             {section.visible ? (
               <Eye className="h-3.5 w-3.5" />
@@ -191,7 +157,7 @@ export function SortableSectionCard({
             title="删除模块"
             aria-label="删除模块"
             onClick={() => removeSection(section.id)}
-            className="studio-muted flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-red-500/12 hover:text-[#ff383c]"
+            className="outline-icon-btn outline-icon-btn-danger"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -215,20 +181,21 @@ export function SortableSectionCard({
               pointerEvents: isExpanded ? 'auto' : 'none',
             }}
           >
-            {/* 展开后的二级切换：内容编辑 vs 模块样式 */}
+            {/* 每个大纲独立的二级切换：内容编辑 vs 模块样式 */}
             <FluidSegmentedControl
               size="sm"
-              value={sectionPanelTab}
-              onValueChange={(v) => setSectionPanelTab(v as SectionPanelTab)}
+              value={activeTab}
+              onValueChange={(v) =>
+                setSectionPanelTab(section.id, v as SectionPanelTab)
+              }
               items={[
                 { value: 'content', label: '内容编辑' },
                 { value: 'style', label: '模块样式' },
               ]}
             />
 
-            {sectionPanelTab === 'content' ? (
+            {activeTab === 'content' ? (
               <div className="space-y-3.5">
-                {/* 自定义模块标题（非头部模块可编辑标题文案与显隐） */}
                 {section.type !== 'header' && (
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
@@ -257,7 +224,6 @@ export function SortableSectionCard({
                   </div>
                 )}
 
-                {/* 仅在展开态挂载富文本编辑表单，避免折叠态后台创建多余 Tiptap 实例 */}
                 {isExpanded && renderSectionEditor(section)}
               </div>
             ) : (
@@ -320,46 +286,6 @@ export function SortableSectionCard({
                       })
                     }
                   />
-                </div>
-
-                {/* 标题与分割线色板 */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="studio-muted text-[11.5px] font-medium">
-                      标题与分割线颜色
-                    </span>
-                    <span className="studio-muted tabular-nums text-[11px]">
-                      {resolved.title.color.toUpperCase()}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-8 gap-2">
-                    {MINIMAL_COLOR_SWATCHES.map((swatch) => {
-                      const isColorActive =
-                        resolved.title.color.toLowerCase() ===
-                        swatch.hex.toLowerCase();
-                      return (
-                        <button
-                          key={swatch.hex}
-                          type="button"
-                          title={swatch.name}
-                          aria-label={swatch.name}
-                          onClick={() =>
-                            updateSectionStyle(section.id, {
-                              title: { color: swatch.hex },
-                              divider: { color: swatch.hex },
-                            })
-                          }
-                          className="mx-auto h-6 w-6 cursor-pointer rounded-full transition-transform hover:scale-110"
-                          style={{
-                            backgroundColor: swatch.hex,
-                            boxShadow: isColorActive
-                              ? '0 0 0 2px var(--studio-bg-base), 0 0 0 3.5px #007aff'
-                              : 'inset 0 0 0 1px rgba(255,255,255,0.28)',
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
                 </div>
 
                 {/* 分割线开关 */}
