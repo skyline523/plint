@@ -119,3 +119,27 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* Windows 下优化左侧玻璃面板滚动条为 macOS 极细半透明样式 */
+.studio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--studio-border-subtle) transparent;
+}
+
+.studio-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--studio-border-subtle);
+  border-radius: 9999px;
+}
+
+.studio-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: var(--studio-surface-hover);
+}

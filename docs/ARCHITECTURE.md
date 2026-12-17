@@ -106,11 +106,11 @@ resumer-creator/
 为了确保用户按下 `Ctrl+Z` 时只撤销**真实的简历内容或样式修改**，绝不会因为切换标签、缩放画布或点击选中模块而误触发回退，状态严格拆分为两个独立 Store：
 
 1. **`useUIStore`（不持久化或轻量保存偏好，不进入 Undo 栈）**
-   - `selectedSectionId: string | null`
-   - `leftTab: 'outline' | 'content'` / `rightTab: 'section' | 'global'`
-   - `leftCollapsed: boolean` / `rightCollapsed: boolean`
-   - `zoom: number`（默认 `1` 或自动适应宽度）
-   - `studioTheme: 'light' | 'dark'`
+   - `selectedSectionId: string | null`（驱动左侧手风琴大纲的当前高亮与展开项，点击已展开项可置为 `null` 收起）
+   - `sidebarMode: 'modules' | 'global'` / `sectionPanelTab: 'content' | 'style'`
+   - `sidebarCollapsed: boolean` / `previewOnly: boolean`
+   - `zoom: number`（默认 `95`）
+   - `studioTheme: 'light' | 'dark'`（同步写入 `document.documentElement.dataset.theme` 驱动 Glisse 浅/深色）
    - `activeModal: 'none' | 'templates' | 'resumes' | 'save-template'`
    - `pageCount: number`（由画布 `ResizeObserver` 实时回写）
 

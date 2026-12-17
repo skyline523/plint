@@ -1,29 +1,27 @@
 import { create } from 'zustand';
 
-export type LeftSidebarTab = 'outline' | 'content';
-export type RightInspectorTab = 'section' | 'global';
+export type SidebarMode = 'modules' | 'global';
+export type SectionPanelTab = 'content' | 'style';
 export type StudioTheme = 'light' | 'dark';
 export type ActiveModal = 'none' | 'templates' | 'resumes' | 'save-template';
 
 export interface UIState {
   selectedSectionId: string | null;
-  leftTab: LeftSidebarTab;
-  rightTab: RightInspectorTab;
-  leftCollapsed: boolean;
-  rightCollapsed: boolean;
+  sidebarMode: SidebarMode;
+  sectionPanelTab: SectionPanelTab;
+  sidebarCollapsed: boolean;
   previewOnly: boolean;
   zoom: number;
   studioTheme: StudioTheme;
   activeModal: ActiveModal;
   pageCount: number;
 
-  selectSection: (sectionId: string | null, openContentTab?: boolean) => void;
-  setLeftTab: (tab: LeftSidebarTab) => void;
-  setRightTab: (tab: RightInspectorTab) => void;
-  setLeftCollapsed: (collapsed: boolean) => void;
-  setRightCollapsed: (collapsed: boolean) => void;
-  toggleLeftSidebar: () => void;
-  toggleRightSidebar: () => void;
+  selectSection: (sectionId: string | null) => void;
+  toggleSectionExpanded: (sectionId: string) => void;
+  setSidebarMode: (mode: SidebarMode) => void;
+  setSectionPanelTab: (tab: SectionPanelTab) => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
+  toggleSidebar: () => void;
   togglePreviewOnly: () => void;
   setZoom: (zoom: number) => void;
   setStudioTheme: (theme: StudioTheme) => void;
@@ -38,31 +36,36 @@ const MAX_ZOOM = 150;
 
 export const useUIStore = create<UIState>((set) => ({
   selectedSectionId: null,
-  leftTab: 'outline',
-  rightTab: 'section',
-  leftCollapsed: false,
-  rightCollapsed: false,
+  sidebarMode: 'modules',
+  sectionPanelTab: 'style',
+  sidebarCollapsed: false,
   previewOnly: false,
-  zoom: 90,
+  zoom: 95,
   studioTheme: 'light',
   activeModal: 'none',
   pageCount: 1,
 
-  selectSection: (sectionId, openContentTab = false) =>
+  selectSection: (sectionId) =>
     set((state) => ({
       selectedSectionId: sectionId,
-      rightTab: sectionId ? 'section' : state.rightTab,
-      leftTab: sectionId && openContentTab ? 'content' : state.leftTab,
+      sidebarMode: sectionId ? 'modules' : state.sidebarMode,
     })),
 
-  setLeftTab: (leftTab) => set({ leftTab }),
-  setRightTab: (rightTab) => set({ rightTab }),
-  setLeftCollapsed: (leftCollapsed) => set({ leftCollapsed }),
-  setRightCollapsed: (rightCollapsed) => set({ rightCollapsed }),
-  toggleLeftSidebar: () =>
-    set((state) => ({ leftCollapsed: !state.leftCollapsed, previewOnly: false })),
-  toggleRightSidebar: () =>
-    set((state) => ({ rightCollapsed: !state.rightCollapsed, previewOnly: false })),
+  toggleSectionExpanded: (sectionId) =>
+    set((state) => ({
+      selectedSectionId:
+        state.selectedSectionId === sectionId ? null : sectionId,
+      sidebarMode: 'modules',
+    })),
+
+  setSidebarMode: (sidebarMode) => set({ sidebarMode }),
+  setSectionPanelTab: (sectionPanelTab) => set({ sectionPanelTab }),
+  setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
+  toggleSidebar: () =>
+    set((state) => ({
+      sidebarCollapsed: !state.sidebarCollapsed,
+      previewOnly: false,
+    })),
   togglePreviewOnly: () =>
     set((state) => ({ previewOnly: !state.previewOnly })),
 
