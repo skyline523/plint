@@ -21,6 +21,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { FluidSegmentedControl } from '@/components/controls/FluidSegmentedControl';
+import { GlassScrollArea } from '@/components/controls/GlassScrollArea';
 import {
   hasSectionOverride,
   MINIMAL_COLOR_SWATCHES,
@@ -182,7 +183,7 @@ export function App() {
   const visibleCount = resume.sections.filter((s) => s.visible).length;
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-clip">
+    <div className="relative h-screen w-full overflow-hidden">
       {/* 顶部悬浮 Glisse 工具栏（打印自动隐藏） */}
       <header className="studio-chrome studio-topbar-scrim fixed inset-x-0 top-0 z-30 px-4 pt-3 pb-4">
         <div className="mx-auto max-w-[1680px]">
@@ -289,7 +290,13 @@ export function App() {
             </div>
 
             {sidebarMode === 'modules' ? (
-              <div className="studio-scroll flex-1 space-y-2 overflow-y-auto overflow-x-hidden px-0.5 pb-2">
+              <GlassScrollArea
+                className="flex-1"
+                contentClassName="space-y-2 px-0.5 pr-2.5 pb-2"
+                topInset={2}
+                bottomInset={4}
+                rightInset={0}
+              >
                 {resume.sections.map((section) => {
                   const isExpanded = selectedSectionId === section.id;
                   const customized = hasSectionOverride(section.styleOverride);
@@ -521,10 +528,16 @@ export function App() {
                     </div>
                   );
                 })}
-              </div>
+              </GlassScrollArea>
             ) : (
               /* 全局页面设置模式 */
-              <div className="studio-scroll flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-1 pt-1">
+              <GlassScrollArea
+                className="flex-1"
+                contentClassName="space-y-5 px-1 pr-2.5 pt-1"
+                topInset={2}
+                bottomInset={4}
+                rightInset={0}
+              >
                 <div className="space-y-2">
                   <div className="studio-muted text-[11.5px] font-medium">
                     排版紧凑度预设
@@ -585,13 +598,19 @@ export function App() {
                     }
                   />
                 </div>
-              </div>
+              </GlassScrollArea>
             )}
           </Glass>
         </aside>
       )}
 
-      {/* 右侧宽敞纯白 A4 预览舞台 */}
+      {/* 右侧宽敞纯白 A4 预览舞台（接入 Liquid Glass 自动隐藏悬浮滚动条，彻底替代浏览器原生滚动条） */}
+      <GlassScrollArea
+        className="h-screen w-full"
+        topInset={68}
+        bottomInset={18}
+        rightInset={6}
+      >
       <main className="resume-canvas-stage flex min-h-screen w-full justify-center overflow-x-clip px-4 pt-[76px] pb-24">
         <div
           className="flex w-full justify-center"
@@ -955,6 +974,7 @@ export function App() {
           </div>
         </div>
       </main>
+      </GlassScrollArea>
 
       {/* 底部居中悬浮光学液态玻璃缩放胶囊（随左侧栏弹性宽度与右侧预览区实时居中对齐） */}
       <div

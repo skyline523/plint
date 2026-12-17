@@ -8,8 +8,11 @@
 @media print {
   html,
   body,
-  #root {
+  #root,
+  .glass-scroll-root,
+  .glass-scroll-viewport {
     height: auto !important;
+    overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
