@@ -336,41 +336,44 @@ export function DragSortPopover({
                     </SortableContext>
                   </div>
 
-                  {/* 顶层 DragOverlay：拖出列表容器时始终清晰可见，不被 overflow 裁剪 */}
-                  <DragOverlay dropAnimation={null} zIndex={60}>
-                    {activeItem ? (
-                      <div
-                        className="studio-glass-panel flex items-center gap-2 rounded-xl border px-2.5 py-2 select-none"
-                        style={{
-                          width: `${popoverWidth - 32}px`,
-                          backgroundColor: isOutOfBounds
-                            ? 'color-mix(in srgb, var(--lg-destructive) 16%, var(--lg-surface))'
-                            : 'var(--lg-surface)',
-                          color: isOutOfBounds
-                            ? 'var(--lg-destructive)'
-                            : 'var(--lg-foreground)',
-                          borderColor: isOutOfBounds
-                            ? 'var(--lg-destructive)'
-                            : 'var(--studio-focus-ring)',
-                          backdropFilter: 'blur(14px) saturate(1.6)',
-                          WebkitBackdropFilter: 'blur(14px) saturate(1.6)',
-                          opacity: isOutOfBounds ? 0.92 : 1,
-                        }}
-                      >
-                        {isOutOfBounds ? (
-                          <Ban className="h-3.5 w-3.5 shrink-0 text-[#ff383c]" />
-                        ) : (
-                          <GripVertical className="studio-muted h-3.5 w-3.5 shrink-0" />
-                        )}
-                        <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">
-                          {activeItem.label}
-                        </span>
-                        <span className="tabular-nums text-[10.5px] opacity-75">
-                          {isOutOfBounds ? '取消' : activeIndex + 1}
-                        </span>
-                      </div>
-                    ) : null}
-                  </DragOverlay>
+                  {/* 顶层 DragOverlay 必须直接 Portal 到 document.body，避开 Glass 的 backdrop-filter 包含块偏移 */}
+                  {createPortal(
+                    <DragOverlay dropAnimation={null} zIndex={60}>
+                      {activeItem ? (
+                        <div
+                          className="studio-glass-panel flex items-center gap-2 rounded-xl border px-2.5 py-2 select-none"
+                          style={{
+                            width: `${popoverWidth - 32}px`,
+                            backgroundColor: isOutOfBounds
+                              ? 'color-mix(in srgb, var(--lg-destructive) 16%, var(--lg-surface))'
+                              : 'var(--lg-surface)',
+                            color: isOutOfBounds
+                              ? 'var(--lg-destructive)'
+                              : 'var(--lg-foreground)',
+                            borderColor: isOutOfBounds
+                              ? 'var(--lg-destructive)'
+                              : 'var(--studio-focus-ring)',
+                            backdropFilter: 'blur(14px) saturate(1.6)',
+                            WebkitBackdropFilter: 'blur(14px) saturate(1.6)',
+                            opacity: isOutOfBounds ? 0.92 : 1,
+                          }}
+                        >
+                          {isOutOfBounds ? (
+                            <Ban className="h-3.5 w-3.5 shrink-0 text-[#ff383c]" />
+                          ) : (
+                            <GripVertical className="studio-muted h-3.5 w-3.5 shrink-0" />
+                          )}
+                          <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">
+                            {activeItem.label}
+                          </span>
+                          <span className="tabular-nums text-[10.5px] opacity-75">
+                            {isOutOfBounds ? '取消' : activeIndex + 1}
+                          </span>
+                        </div>
+                      ) : null}
+                    </DragOverlay>,
+                    document.body,
+                  )}
                 </DndContext>
               </Glass>
             </div>
