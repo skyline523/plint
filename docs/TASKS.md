@@ -75,16 +75,16 @@
 
 ## M3：Glisse Liquid Glass 悬浮工作台与内容编辑（Studio Chrome）
 
-- [ ] **T3.1 搭建顶部悬浮 `TopToolbar` 与底部悬浮 `BottomZoomBar`**
+- [x] **T3.1 搭建顶部悬浮 `TopToolbar` 与底部悬浮 `BottomZoomBar`**
   - 顶部使用 Glisse `Toolbar`：简历标题可点击重命名、打开模板库、撤销/重做（显示禁用状态）、切换左右侧栏、切换浅色/深色工作台、JSON 导入导出菜单、导出 PDF 主按钮。
   - 底部使用 Glisse `Glass` 胶囊：实时页数（如 `共 2 页`）、缩放 `Stepper`/`Button`（`50%–150%`）、一键“适应宽度”、纯净预览切换。
-- [ ] **T3.2 搭建左侧悬浮 `LeftSidebar`（模块大纲 + 内容表单）**
-  - 使用 Glisse `SegmentedControl` 切换「模块大纲」与「内容编辑」。
-  - **模块大纲**：基于 `@dnd-kit/sortable` 实现流畅拖拽排序、眼睛显隐开关、复制/删除操作，底部「添加模块」菜单（支持新增 6 类模块）。
-  - **内容编辑**：点击画布模块或大纲项后，自动切入对应模块的结构化编辑表单（`HeaderEditor`、`RichListEditor`、`ExperienceEditor`、`ProjectEditor`、`EducationEditor`、`CustomTextEditor`），支持模块内部条目拖拽排序、新增、折叠、隐藏与删除。
-- [ ] **T3.3 集成轻量 `RichTextEditor`（Tiptap + Glisse Glass 气泡栏）**
+- [x] **T3.2 搭建左侧悬浮 `LeftOperationSidebar`（手风琴大纲 + 拖拽排序 + 内容表单）**
+  - 使用 Glisse `SegmentedControl`（`FluidSegmentedControl`）在模块大纲/全局页面及展开态「内容编辑 / 模块样式」间切换。
+  - **模块大纲**：基于 `@dnd-kit/sortable` 实现流畅拖拽排序、眼睛显隐开关、复制/删除操作，顶部「添加模块」Glisse `Menu`（支持新增 6 类模块）。
+  - **内容编辑**：点击画布模块或大纲项后，就地展开对应模块的结构化编辑表单（`HeaderEditor`、`RichListEditor`、`ExperienceEditor`、`ProjectEditor`、`EducationEditor`、`CustomTextEditor`），支持模块内部条目排序、新增、折叠、隐藏与删除。
+- [x] **T3.3 集成轻量 `RichTextEditor`（Tiptap + 紧凑行内工具栏）**
   - 封装支持加粗、斜体、下划线、删除线、局部改色、插入链接、列表与 Markdown 快捷键的轻量富文本输入组件。
-  - 选中文本时浮现 Glisse `Glass` 格式工具条，同时支持画布双击快速聚焦编辑。
+  - 聚焦时展示轻量行内格式工具栏，支持实时双向同步与 Undo/Redo 回退。
 
 **M3 验收标准**：用户无需修改代码即可在工作台中完整录入、增删、排序、隐藏所有模块与条目，并流畅使用行内加粗和列表排版。
 

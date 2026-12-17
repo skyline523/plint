@@ -1,54 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Button,
-  Glass,
-  Stepper,
-  Switch,
-  Toolbar,
-  ToolbarTitle,
-} from 'glisse';
-import {
-  ChevronRight,
-  Download,
-  Eye,
-  EyeOff,
-  LayoutTemplate,
-  Moon,
-  PanelLeft,
-  Redo2,
-  RotateCcw,
-  Sun,
-  Undo2,
-} from 'lucide-react';
 import { ResumeCanvas } from '@/components/canvas/ResumeCanvas';
-import { FluidSegmentedControl } from '@/components/controls/FluidSegmentedControl';
+import { BottomZoomBar } from '@/components/chrome/BottomZoomBar';
+import { LeftOperationSidebar } from '@/components/chrome/LeftOperationSidebar';
+import { TopToolbar } from '@/components/chrome/TopToolbar';
 import { GlassScrollArea } from '@/components/controls/GlassScrollArea';
 import { A4_WIDTH_PX } from '@/core/pagination';
-import {
-  hasSectionOverride,
-  MINIMAL_COLOR_SWATCHES,
-  resolveSectionStyle,
-} from '@/core/styleResolver';
-import {
-  useActiveResume,
-  useResumeHistory,
-  useResumeStore,
-} from '@/store/useResumeStore';
+import { useActiveResume, useResumeStore } from '@/store/useResumeStore';
 import { useUIStore } from '@/store/useUIStore';
-import type { SectionType } from '@/types/resume';
 
 const SIDEBAR_MAX_WIDTH = 480;
 const SIDEBAR_MIN_WIDTH = 360;
 const LAYOUT_HORIZONTAL_GAPS = 64; // 左边距 16 + 栏间距 24 + 右边距 24
-
-const SECTION_TYPE_LABEL: Record<SectionType, string> = {
-  header: '头部',
-  'rich-list': '列表',
-  experience: '经历',
-  project: '项目',
-  education: '教育',
-  'custom-text': '自由',
-};
 
 function getViewportWidth(): number {
   if (typeof document === 'undefined') return 1440;
@@ -57,31 +19,17 @@ function getViewportWidth(): number {
 
 export function App() {
   const hydrate = useResumeStore((s) => s.hydrate);
-  const updateSectionStyle = useResumeStore((s) => s.updateSectionStyle);
-  const resetSectionStyle = useResumeStore((s) => s.resetSectionStyle);
-  const toggleSectionVisibility = useResumeStore((s) => s.toggleSectionVisibility);
-  const updateGlobalTheme = useResumeStore((s) => s.updateGlobalTheme);
-  const setCompactnessPreset = useResumeStore((s) => s.setCompactnessPreset);
   const resume = useActiveResume();
 
-  const canUndo = useResumeHistory((s) => s.pastStates.length > 0);
-  const canRedo = useResumeHistory((s) => s.futureStates.length > 0);
-  const undo = useResumeHistory((s) => s.undo);
-  const redo = useResumeHistory((s) => s.redo);
-
   const studioTheme = useUIStore((s) => s.studioTheme);
-  const toggleStudioTheme = useUIStore((s) => s.toggleStudioTheme);
   const zoom = useUIStore((s) => s.zoom);
   const setZoom = useUIStore((s) => s.setZoom);
-  const pageCount = useUIStore((s) => s.pageCount);
   const selectedSectionId = useUIStore((s) => s.selectedSectionId);
   const selectSection = useUIStore((s) => s.selectSection);
-  const toggleSectionExpanded = useUIStore((s) => s.toggleSectionExpanded);
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed);
   const setSidebarCollapsed = useUIStore((s) => s.setSidebarCollapsed);
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
-  const sidebarMode = useUIStore((s) => s.sidebarMode);
-  const setSidebarMode = useUIStore((s) => s.setSidebarMode);
+  const previewOnly = useUIStore((s) => s.previewOnly);
 
   const [viewportWidth, setViewportWidth] = useState<number>(getViewportWidth);
   const outlineItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -137,7 +85,7 @@ export function App() {
     SIDEBAR_MAX_WIDTH,
     Math.max(SIDEBAR_MIN_WIDTH, Math.floor(availableForSidebar)),
   );
-  const isSidebarVisible = !sidebarCollapsed;
+  const isSidebarVisible = !sidebarCollapsed && !previewOnly;
   const isOverlaySidebar = isSidebarVisible && isSidebarSqueezed;
   const isDockedSidebar = isSidebarVisible && !isSidebarSqueezed;
   const renderedSidebarWidth = isOverlaySidebar
@@ -151,6 +99,11 @@ export function App() {
     zoom / 100,
     previewAvailableWidth / A4_WIDTH_PX,
   );
+
+  const handleFitWidth = () => {
+    const targetPct = Math.floor((previewAvailableWidth / A4_WIDTH_PX) * 100);
+    setZoom(Math.min(120, Math.max(50, targetPct)));
+  };
 
   /* 首次载入默认展开第一个正文模块（个人优势） */
   useEffect(() => {
@@ -182,69 +135,10 @@ export function App() {
 
   return (
     <div className="relative h-screen w-full overflow-hidden">
-      {/* 顶部悬浮 Glisse 工具栏（打印自动隐藏） */}
-      <header className="studio-chrome studio-topbar-scrim fixed inset-x-0 top-0 z-30 px-4 pt-3 pb-4">
-        <div className="mx-auto max-w-[1680px]">
-          <Toolbar
-            items={[
-              [
-                {
-                  label: isSidebarVisible ? '收起左侧操作栏' : '展开左侧操作栏',
-                  icon: <PanelLeft className="h-4 w-4" />,
-                  pressed: isSidebarVisible,
-                  onSelect: handleToggleSidebar,
-                },
-              ],
-              <ToolbarTitle
-                key="title"
-                title={resume.name}
-                subtitle="极简经典单栏 · Liquid Glass Studio"
-              />,
-              'spacer',
-              [
-                {
-                  label: '撤销',
-                  icon: <Undo2 className="h-4 w-4" />,
-                  disabled: !canUndo,
-                  onSelect: () => undo(),
-                },
-                {
-                  label: '重做',
-                  icon: <Redo2 className="h-4 w-4" />,
-                  disabled: !canRedo,
-                  onSelect: () => redo(),
-                },
-              ],
-              [
-                {
-                  label: '模板库',
-                  icon: <LayoutTemplate className="h-4 w-4" />,
-                  onSelect: () => {},
-                },
-                {
-                  label: studioTheme === 'light' ? '深色工作台' : '浅色工作台',
-                  icon:
-                    studioTheme === 'light' ? (
-                      <Moon className="h-4 w-4" />
-                    ) : (
-                      <Sun className="h-4 w-4" />
-                    ),
-                  onSelect: toggleStudioTheme,
-                },
-              ],
-              <Button
-                key="export"
-                variant="filled"
-                size="md"
-                icon={<Download className="h-4 w-4" />}
-                onClick={() => window.print()}
-              >
-                导出 PDF
-              </Button>,
-            ]}
-          />
-        </div>
-      </header>
+      <TopToolbar
+        isSidebarVisible={isSidebarVisible}
+        onToggleSidebar={handleToggleSidebar}
+      />
 
       {/* 窄屏手动展开时的轻遮罩 */}
       {isOverlaySidebar && (
@@ -254,352 +148,11 @@ export function App() {
         />
       )}
 
-      {/* 左侧悬浮玻璃操作栏 */}
       {isSidebarVisible && (
-        <aside
-          className="studio-chrome fixed top-[68px] bottom-5 left-4 z-25 flex flex-col"
-          style={{ width: `${renderedSidebarWidth}px` }}
-        >
-          <Glass
-            variant="regular"
-            className="studio-glass-panel flex h-full flex-col overflow-hidden rounded-[24px] p-4"
-          >
-            {/* 顶部一级 Tab 菜单：模块大纲 vs 全局页面 */}
-            <div className="mb-3.5 space-y-2.5">
-              <div className="flex items-center justify-between px-0.5">
-                <span className="text-[13px] font-semibold tracking-wide">
-                  简历操作面板
-                </span>
-                <span className="studio-muted tabular-nums text-[11px]">
-                  {visibleCount}/{resume.sections.length} 模块显示
-                </span>
-              </div>
-              <FluidSegmentedControl
-                size="sm"
-                value={sidebarMode}
-                onValueChange={(v) =>
-                  setSidebarMode(v as 'modules' | 'global')
-                }
-                items={[
-                  { value: 'modules', label: '模块大纲' },
-                  { value: 'global', label: '全局页面' },
-                ]}
-              />
-            </div>
-
-            {sidebarMode === 'modules' ? (
-              <GlassScrollArea
-                className="flex-1"
-                contentClassName="space-y-2 px-0.5 pr-2.5 pb-2"
-                topInset={2}
-                bottomInset={4}
-                rightInset={0}
-              >
-                {resume.sections.map((section) => {
-                  const isExpanded = selectedSectionId === section.id;
-                  const customized = hasSectionOverride(section.styleOverride);
-                  const resolved = resolveSectionStyle(
-                    resume.globalTheme,
-                    section.type,
-                    section.styleOverride,
-                  );
-
-                  return (
-                    <div
-                      key={section.id}
-                      ref={(el) => {
-                        outlineItemRefs.current[section.id] = el;
-                      }}
-                      className="overflow-hidden rounded-2xl border transition-[border-color,background-color] duration-200"
-                      style={{
-                        backgroundColor: isExpanded
-                          ? 'var(--studio-surface-subtle)'
-                          : 'transparent',
-                        borderColor: isExpanded
-                          ? 'var(--studio-focus-ring)'
-                          : 'var(--studio-border-subtle)',
-                      }}
-                    >
-                      {/* 大纲标题栏：点击展开/收起 */}
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        aria-expanded={isExpanded}
-                        onClick={() => toggleSectionExpanded(section.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            toggleSectionExpanded(section.id);
-                          }
-                        }}
-                        className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 select-none transition-colors"
-                        style={{
-                          backgroundColor: isExpanded
-                            ? 'var(--studio-surface-active)'
-                            : 'transparent',
-                          opacity: section.visible ? 1 : 0.52,
-                        }}
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <ChevronRight
-                            className={`studio-muted h-4 w-4 shrink-0 transition-transform duration-250 ease-out ${
-                              isExpanded ? 'rotate-90' : ''
-                            }`}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className="truncate text-[13px] font-semibold">
-                                {section.title}
-                              </span>
-                              {customized && (
-                                <span
-                                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#007aff]"
-                                  title="已自定义模块样式"
-                                />
-                              )}
-                            </div>
-                            <span className="studio-muted text-[11px]">
-                              {SECTION_TYPE_LABEL[section.type]}模块
-                            </span>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          aria-label={section.visible ? '隐藏模块' : '显示模块'}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleSectionVisibility(section.id);
-                          }}
-                          className="studio-muted flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-black/5 dark:hover:bg-white/10"
-                        >
-                          {section.visible ? (
-                            <Eye className="h-3.5 w-3.5" />
-                          ) : (
-                            <EyeOff className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      </div>
-
-                      {/* 手风琴平滑高度过渡容器（0fr <-> 1fr） */}
-                      <div
-                        className="grid transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.25,0.1,0.25,1)]"
-                        style={{
-                          gridTemplateRows: isExpanded ? '1fr' : '0fr',
-                          opacity: isExpanded ? 1 : 0,
-                        }}
-                        aria-hidden={!isExpanded}
-                      >
-                        <div className="min-h-0 overflow-hidden">
-                          <div
-                            className="space-y-4 border-t px-3.5 pt-3.5 pb-4"
-                            style={{
-                              borderColor: 'var(--studio-border-subtle)',
-                              pointerEvents: isExpanded ? 'auto' : 'none',
-                            }}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="studio-muted text-[11px] font-medium">
-                                当前模块独立样式
-                              </span>
-                              {customized && (
-                                <Button
-                                  size="sm"
-                                  icon={<RotateCcw className="h-3.5 w-3.5" />}
-                                  onClick={() => resetSectionStyle(section.id)}
-                                >
-                                  恢复默认
-                                </Button>
-                              )}
-                            </div>
-
-                            {/* 标题对齐 */}
-                            <div className="space-y-1.5">
-                              <div className="studio-muted text-[11.5px] font-medium">
-                                标题对齐方式
-                              </div>
-                              <FluidSegmentedControl
-                                size="sm"
-                                value={resolved.title.textAlign}
-                                onValueChange={(v) =>
-                                  updateSectionStyle(section.id, {
-                                    title: {
-                                      textAlign: v as
-                                        | 'left'
-                                        | 'center'
-                                        | 'right',
-                                    },
-                                  })
-                                }
-                                items={[
-                                  { value: 'left', label: '左对齐' },
-                                  { value: 'center', label: '居中' },
-                                  { value: 'right', label: '右对齐' },
-                                ]}
-                              />
-                            </div>
-
-                            {/* 标题字号 */}
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <div className="text-[12.5px] font-medium">
-                                  标题字号
-                                </div>
-                                <div className="studio-muted tabular-nums text-[11px]">
-                                  {resolved.title.fontSize} px
-                                </div>
-                              </div>
-                              <Stepper
-                                size="sm"
-                                min={12}
-                                max={28}
-                                step={0.5}
-                                value={resolved.title.fontSize}
-                                onValueChange={(val) =>
-                                  updateSectionStyle(section.id, {
-                                    title: { fontSize: val },
-                                  })
-                                }
-                              />
-                            </div>
-
-                            {/* 标题与分割线色板 */}
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between">
-                                <span className="studio-muted text-[11.5px] font-medium">
-                                  标题与分割线颜色
-                                </span>
-                                <span className="studio-muted tabular-nums text-[11px]">
-                                  {resolved.title.color.toUpperCase()}
-                                </span>
-                              </div>
-                              <div className="grid grid-cols-8 gap-2">
-                                {MINIMAL_COLOR_SWATCHES.map((swatch) => {
-                                  const isColorActive =
-                                    resolved.title.color.toLowerCase() ===
-                                    swatch.hex.toLowerCase();
-                                  return (
-                                    <button
-                                      key={swatch.hex}
-                                      type="button"
-                                      title={swatch.name}
-                                      aria-label={swatch.name}
-                                      onClick={() =>
-                                        updateSectionStyle(section.id, {
-                                          title: { color: swatch.hex },
-                                          divider: { color: swatch.hex },
-                                        })
-                                      }
-                                      className="mx-auto h-6 w-6 cursor-pointer rounded-full transition-transform hover:scale-110"
-                                      style={{
-                                        backgroundColor: swatch.hex,
-                                        boxShadow: isColorActive
-                                          ? '0 0 0 2px var(--studio-bg-base), 0 0 0 3.5px #007aff'
-                                          : 'inset 0 0 0 1px rgba(255,255,255,0.28)',
-                                      }}
-                                    />
-                                  );
-                                })}
-                              </div>
-                            </div>
-
-                            {/* 分割线开关 */}
-                            {section.type !== 'header' && (
-                              <div className="flex items-center justify-between pt-0.5">
-                                <span className="text-[12.5px] font-medium">
-                                  显示标题分割线
-                                </span>
-                                <Switch
-                                  aria-label="显示标题分割线"
-                                  checked={resolved.divider.visible}
-                                  onCheckedChange={(checked) =>
-                                    updateSectionStyle(section.id, {
-                                      divider: { visible: checked },
-                                    })
-                                  }
-                                />
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </GlassScrollArea>
-            ) : (
-              /* 全局页面设置模式 */
-              <GlassScrollArea
-                className="flex-1"
-                contentClassName="space-y-5 px-1 pr-2.5 pt-1"
-                topInset={2}
-                bottomInset={4}
-                rightInset={0}
-              >
-                <div className="space-y-2">
-                  <div className="studio-muted text-[11.5px] font-medium">
-                    排版紧凑度预设
-                  </div>
-                  <FluidSegmentedControl
-                    size="sm"
-                    value={resume.globalTheme.compactness}
-                    onValueChange={(v) =>
-                      setCompactnessPreset(
-                        v as 'relaxed' | 'standard' | 'compact',
-                      )
-                    }
-                    items={[
-                      { value: 'relaxed', label: '宽松' },
-                      { value: 'standard', label: '标准' },
-                      { value: 'compact', label: '紧凑' },
-                    ]}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-[12.5px] font-medium">上下页边距</div>
-                    <div className="studio-muted tabular-nums text-[11px]">
-                      {resume.globalTheme.pageMarginTop} mm
-                    </div>
-                  </div>
-                  <Stepper
-                    size="sm"
-                    min={8}
-                    max={26}
-                    step={1}
-                    value={resume.globalTheme.pageMarginTop}
-                    onValueChange={(val) =>
-                      updateGlobalTheme({
-                        pageMarginTop: val,
-                        pageMarginBottom: val,
-                      })
-                    }
-                  />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-[12.5px] font-medium">左右页边距</div>
-                    <div className="studio-muted tabular-nums text-[11px]">
-                      {resume.globalTheme.pageMarginX} mm
-                    </div>
-                  </div>
-                  <Stepper
-                    size="sm"
-                    min={8}
-                    max={26}
-                    step={1}
-                    value={resume.globalTheme.pageMarginX}
-                    onValueChange={(val) =>
-                      updateGlobalTheme({ pageMarginX: val })
-                    }
-                  />
-                </div>
-              </GlassScrollArea>
-            )}
-          </Glass>
-        </aside>
+        <LeftOperationSidebar
+          width={renderedSidebarWidth}
+          outlineItemRefs={outlineItemRefs}
+        />
       )}
 
       {/* 右侧宽敞纯白 A4 预览舞台 */}
@@ -628,43 +181,13 @@ export function App() {
         </main>
       </GlassScrollArea>
 
-      {/* 底部居中悬浮光学液态玻璃缩放与分页胶囊 */}
-      <div
-        className="studio-chrome fixed bottom-5 z-30 -translate-x-1/2 transition-[left] duration-150"
-        style={{
-          left: isDockedSidebar
-            ? `calc(50% + ${(renderedSidebarWidth + 24) / 2}px)`
-            : '50%',
-        }}
-      >
-        <Glass className="studio-glass-pill flex items-center gap-3 rounded-full px-4 py-1.5">
-          <span className="tabular-nums text-[12px] font-semibold">
-            共 {pageCount} 页
-          </span>
-          <span
-            className="h-3.5 w-px"
-            style={{ backgroundColor: 'var(--lg-separator)' }}
-          />
-          <span className="studio-muted tabular-nums text-[12px] font-medium">
-            {visibleCount} 个模块
-          </span>
-          <span
-            className="h-3.5 w-px"
-            style={{ backgroundColor: 'var(--lg-separator)' }}
-          />
-          <span className="tabular-nums w-10 text-center text-[12px] font-semibold">
-            {Math.round(effectiveScale * 100)}%
-          </span>
-          <Stepper
-            size="sm"
-            min={50}
-            max={150}
-            step={10}
-            value={zoom}
-            onValueChange={setZoom}
-          />
-        </Glass>
-      </div>
+      <BottomZoomBar
+        visibleCount={visibleCount}
+        effectiveScale={effectiveScale}
+        isDockedSidebar={isDockedSidebar}
+        renderedSidebarWidth={renderedSidebarWidth}
+        onFitWidth={handleFitWidth}
+      />
     </div>
   );
 }

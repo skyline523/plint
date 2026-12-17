@@ -23,6 +23,7 @@
   --studio-surface-subtle: rgba(15, 23, 42, 0.055);
   --studio-surface-hover: rgba(15, 23, 42, 0.085);
   --studio-surface-active: rgba(0, 122, 255, 0.14);
+  --studio-editor-bg: rgba(255, 255, 255, 0.62);
   --studio-border-subtle: rgba(15, 23, 42, 0.09);
   --studio-focus-ring: rgba(0, 122, 255, 0.55);
   --studio-glass-elevation:
@@ -53,6 +54,7 @@
   --studio-surface-subtle: rgba(255, 255, 255, 0.065);
   --studio-surface-hover: rgba(255, 255, 255, 0.11);
   --studio-surface-active: rgba(10, 132, 255, 0.28);
+  --studio-editor-bg: rgba(255, 255, 255, 0.05);
   --studio-border-subtle: rgba(255, 255, 255, 0.1);
   --studio-focus-ring: rgba(10, 132, 255, 0.72);
   --studio-glass-elevation:
@@ -96,6 +98,12 @@ body {
 .studio-glass-panel {
   color: var(--lg-foreground);
   box-shadow: var(--studio-glass-elevation);
+}
+
+/* 左侧操作栏内 Glisse Input 自动撑满父容器，避免 336px 默认上限截断长日期或留白 */
+.studio-glass-panel .lg-input {
+  width: 100%;
+  max-width: none;
 }
 
 .studio-glass-pill {
@@ -209,4 +217,57 @@ body {
   box-shadow:
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.65),
     0 2px 10px rgba(0, 0, 0, 0.52);
+}
+
+/* ==================== 轻量 Tiptap 富文本编辑器样式 ==================== */
+.tiptap-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--lg-foreground);
+  opacity: 0.78;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+.tiptap-tool-btn:hover {
+  background: var(--studio-surface-hover);
+  opacity: 1;
+}
+
+.tiptap-tool-btn[data-active="true"] {
+  background: var(--studio-surface-active);
+  color: #007aff;
+  opacity: 1;
+}
+
+.tiptap-prose p {
+  margin: 0 0 4px 0;
+}
+
+.tiptap-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.tiptap-prose ul {
+  list-style-type: disc;
+  padding-left: 16px;
+  margin: 4px 0;
+}
+
+.tiptap-prose ol {
+  list-style-type: decimal;
+  padding-left: 16px;
+  margin: 4px 0;
+}
+
+.tiptap-prose a {
+  color: #007aff;
+  text-decoration: underline;
 }
