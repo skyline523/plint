@@ -37,15 +37,15 @@
 
 ## M1：核心数据模型、样式引擎与基准模板（Core Engine）
 
-- [ ] **T1.1 定义 TypeScript Schema 与 Zod 校验规则**
+- [x] **T1.1 定义 TypeScript Schema 与 Zod 校验规则**
   - 实现 `src/types/resume.ts`（`TextStyleConfig`、`DividerStyleConfig`、`SectionStyleOverride`、`ResumeSection`、`GlobalThemeConfig`、`ResumeDocument`、`ResumeTemplate` 及 6 类模块的强类型 `data` 定义）。
   - 实现 `src/types/schema.ts` 的 Zod 校验器，保障 JSON 导入安全。
-- [ ] **T1.2 实现三层样式解析引擎**
+- [x] **T1.2 实现三层样式解析引擎**
   - 编写 `src/core/styleResolver.ts`：`resolveSectionStyle()`、`hasSectionOverride()`、样式转 CSS Properties 辅助函数。
-- [ ] **T1.3 实现内置基准模板《极简经典单栏（Classic Minimal）》**
+- [x] **T1.3 实现内置基准模板《极简经典单栏（Classic Minimal）》**
   - 编写 `src/templates/classicMinimal.ts`，1:1 映射参考简历（《李桐-个人简历》）的默认边距、字号、字重、行高、居中头部、细实分割线与模块间距。
   - 编写 `src/templates/sampleData.ts`（提供参考简历底稿结构与通用脱敏示例数据两份预设）。
-- [ ] **T1.4 搭建双 Store 与持久化层**
+- [x] **T1.4 搭建双 Store 与持久化层**
   - 实现 `src/store/useUIStore.ts`（选中模块、左右面板折叠、当前 Tab、缩放比、工作台主题、弹窗状态）。
   - 实现 `src/store/useResumeStore.ts`（集成 `zundo` Undo/Redo 历史栈，提供模块增删改/排序/显隐/样式覆盖/重置/同步/切换模板等全套 Actions）。
   - 实现 `src/core/storage.ts`（IndexedDB 防抖自动保存 + 首次启动自动载入默认模板）。

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import {
   Button,
   Glass,
@@ -8,17 +8,48 @@ import {
   Toolbar,
   ToolbarTitle,
 } from 'glisse';
-import { Download, LayoutTemplate, Moon, Sun } from 'lucide-react';
+import { Download, LayoutTemplate, Moon, RotateCcw, Sun, Undo2, Redo2 } from 'lucide-react';
+import {
+  hasSectionOverride,
+  resolveSectionStyle,
+  textStyleToCss,
+} from '@/core/styleResolver';
+import {
+  useActiveResume,
+  useResumeHistory,
+  useResumeStore,
+} from '@/store/useResumeStore';
+import { useUIStore } from '@/store/useUIStore';
 
 export function App() {
-  const [studioTheme, setStudioTheme] = useState<'light' | 'dark'>('light');
-  const [zoom, setZoom] = useState(90);
-  const [titleAlign, setTitleAlign] = useState<'left' | 'center' | 'right'>('left');
-  const [showDivider, setShowDivider] = useState(true);
+  const hydrate = useResumeStore((s) => s.hydrate);
+  const updateSectionStyle = useResumeStore((s) => s.updateSectionStyle);
+  const resetSectionStyle = useResumeStore((s) => s.resetSectionStyle);
+  const resume = useActiveResume();
 
-  const handlePrint = () => {
-    window.print();
-  };
+  const canUndo = useResumeHistory((s) => s.pastStates.length > 0);
+  const canRedo = useResumeHistory((s) => s.futureStates.length > 0);
+  const undo = useResumeHistory((s) => s.undo);
+  const redo = useResumeHistory((s) => s.redo);
+
+  const studioTheme = useUIStore((s) => s.studioTheme);
+  const toggleStudioTheme = useUIStore((s) => s.toggleStudioTheme);
+  const zoom = useUIStore((s) => s.zoom);
+  const setZoom = useUIStore((s) => s.setZoom);
+
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+
+  const headerSection = resume.sections.find((s) => s.type === 'header');
+  const firstBodySection = resume.sections.find((s) => s.type === 'rich-list');
+  const firstBodyResolved = firstBodySection
+    ? resolveSectionStyle(
+        resume.globalTheme,
+        firstBodySection.type,
+        firstBodySection.styleOverride,
+      )
+    : null;
 
   return (
     <div
@@ -31,10 +62,24 @@ export function App() {
           items={[
             <ToolbarTitle
               key="title"
-              title="Minimalist Resume Editor"
-              subtitle="M0 脚手架已就绪 · Glisse Liquid Glass"
+              title={resume.name}
+              subtitle="M1 内核引擎已接入 · 极简经典单栏"
             />,
             'spacer',
+            [
+              {
+                label: '撤销',
+                icon: <Undo2 className="h-4 w-4" />,
+                disabled: !canUndo,
+                onSelect: () => undo(),
+              },
+              {
+                label: '重做',
+                icon: <Redo2 className="h-4 w-4" />,
+                disabled: !canRedo,
+                onSelect: () => redo(),
+              },
+            ],
             [
               {
                 label: '模板库',
@@ -49,8 +94,7 @@ export function App() {
                   ) : (
                     <Sun className="h-4 w-4" />
                   ),
-                onSelect: () =>
-                  setStudioTheme((prev) => (prev === 'light' ? 'dark' : 'light')),
+                onSelect: toggleStudioTheme,
               },
             ],
             <Button
@@ -58,7 +102,7 @@ export function App() {
               variant="filled"
               size="md"
               icon={<Download className="h-4 w-4" />}
-              onClick={handlePrint}
+              onClick={() => window.print()}
             >
               导出 PDF
             </Button>,
@@ -66,7 +110,7 @@ export function App() {
         />
       </header>
 
-      {/* 主体：纯净 A4 纸面预览 + 右侧迷你 Glisse 样式校验卡片 */}
+      {/* 主体：由真实 M1 Store 与三层样式引擎驱动的 A4 纸面预览 */}
       <main className="resume-canvas-stage relative mx-auto flex max-w-[1440px] items-start justify-center gap-6 px-6 pt-8 pb-24">
         <div
           className="resume-canvas-scale origin-top transition-transform duration-150"
@@ -74,77 +118,143 @@ export function App() {
         >
           <article
             className="resume-paper"
-            style={{ padding: '14mm 16mm' }}
+            style={{
+              fontFamily: resume.globalTheme.fontFamily,
+              padding: `${resume.globalTheme.pageMarginTop}mm ${resume.globalTheme.pageMarginX}mm ${resume.globalTheme.pageMarginBottom}mm`,
+            }}
           >
-            <div className="resume-section-box mb-4 text-center">
-              <h1 className="m-0 text-[22px] font-bold leading-[1.3] text-[#111111]">
-                李桐
-              </h1>
-              <p className="mt-1.5 mb-0.5 text-[11.5px] text-[#262626]">
-                13116336214 | 1414395519@qq.com
-              </p>
-              <p className="m-0 text-[11.5px] text-[#262626]">
-                2001-03 | 男 | 深圳 | 5年经验
-              </p>
-            </div>
-
-            <section className="resume-section-box mt-4" data-selected="true">
-              <div
-                className="resume-section-header pb-1 mb-2"
-                style={{
-                  textAlign: titleAlign,
-                  borderBottom: showDivider ? '1.5px solid #1a1a1a' : 'none',
-                }}
-              >
-                <h2 className="m-0 text-[14.5px] font-bold text-[#111111]">
-                  个人优势
-                </h2>
+            {headerSection && headerSection.type === 'header' && (
+              <div className="resume-section-box mb-3 text-center">
+                <h1 className="m-0 text-[22px] font-bold leading-[1.3] text-[#111111]">
+                  {headerSection.data.name}
+                </h1>
+                {headerSection.data.rows
+                  .filter((r) => r.visible)
+                  .map((row) => (
+                    <p
+                      key={row.id}
+                      className="mt-1 mb-0 text-[11.5px] leading-[1.5] text-[#262626]"
+                    >
+                      {row.items
+                        .filter((item) => item.visible)
+                        .map((item) => item.text)
+                        .join(` ${headerSection.data.separator} `)}
+                    </p>
+                  ))}
               </div>
-              <ul className="m-0 pl-4 text-[11.5px] leading-[1.55] text-[#1f1f1f]">
-                <li>
-                  <strong>项目脚手架初始化完成：</strong>已集成 React 19 + TypeScript +
-                  Vite + Glisse Liquid Glass + Tailwind CSS + Tiptap + Zustand/Zundo +
-                  IndexedDB，并完成 A4 纸面与打印样式隔离验证。
-                </li>
-              </ul>
-            </section>
+            )}
+
+            {firstBodySection &&
+              firstBodySection.type === 'rich-list' &&
+              firstBodyResolved && (
+                <section
+                  className="resume-section-box"
+                  data-selected="true"
+                  style={{
+                    marginTop: `${firstBodyResolved.marginTop}px`,
+                    marginBottom: `${firstBodyResolved.marginBottom}px`,
+                  }}
+                >
+                  <div
+                    className="resume-section-header"
+                    style={{
+                      paddingBottom: `${firstBodyResolved.divider.marginTop}px`,
+                      marginBottom: `${firstBodyResolved.divider.marginBottom}px`,
+                      borderBottom:
+                        firstBodyResolved.divider.visible &&
+                        firstBodyResolved.divider.style !== 'none'
+                          ? `${firstBodyResolved.divider.thickness}px ${
+                              firstBodyResolved.divider.style === 'dashed'
+                                ? 'dashed'
+                                : 'solid'
+                            } ${firstBodyResolved.divider.color}`
+                          : 'none',
+                    }}
+                  >
+                    <h2
+                      className="m-0"
+                      style={textStyleToCss(
+                        firstBodyResolved.title,
+                        resume.globalTheme.fontFamily,
+                      )}
+                    >
+                      {firstBodySection.title}
+                    </h2>
+                  </div>
+                  <ul
+                    className="m-0 space-y-1 pl-4"
+                    style={textStyleToCss(
+                      firstBodyResolved.body,
+                      resume.globalTheme.fontFamily,
+                    )}
+                  >
+                    {firstBodySection.data.items
+                      .filter((item) => item.visible)
+                      .map((item) => (
+                        <li
+                          key={item.id}
+                          dangerouslySetInnerHTML={{ __html: item.html }}
+                        />
+                      ))}
+                  </ul>
+                </section>
+              )}
           </article>
         </div>
 
-        {/* 右侧 Glisse 控件联调预览卡片（M4 将升级为完整右侧检查器） */}
-        <aside className="studio-chrome sticky top-20 hidden w-[300px] shrink-0 xl:block">
-          <Glass variant="regular" className="rounded-3xl p-4">
-            <div className="mb-3 text-xs font-semibold tracking-wide opacity-70">
-              GLISSE 控件自检 · 模块样式
-            </div>
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <div className="text-xs opacity-75">模块标题对齐</div>
-                <SegmentedControl
-                  size="sm"
-                  value={titleAlign}
-                  onValueChange={(v) =>
-                    setTitleAlign(v as 'left' | 'center' | 'right')
-                  }
-                  items={[
-                    { value: 'left', label: '左对齐' },
-                    { value: 'center', label: '居中' },
-                    { value: 'right', label: '右对齐' },
-                  ]}
-                />
+        {/* 右侧 M1 Store 实时验证面板（M4 将升级为完整检查器） */}
+        {firstBodySection && firstBodyResolved && (
+          <aside className="studio-chrome sticky top-20 hidden w-[300px] shrink-0 xl:block">
+            <Glass variant="regular" className="rounded-3xl p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-xs font-semibold tracking-wide opacity-70">
+                  M1 样式引擎实时联调
+                </span>
+                {hasSectionOverride(firstBodySection.styleOverride) && (
+                  <Button
+                    size="sm"
+                    icon={<RotateCcw className="h-3.5 w-3.5" />}
+                    onClick={() => resetSectionStyle(firstBodySection.id)}
+                  >
+                    重置
+                  </Button>
+                )}
               </div>
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <div className="text-xs opacity-75">模块标题对齐</div>
+                  <SegmentedControl
+                    size="sm"
+                    value={firstBodyResolved.title.textAlign}
+                    onValueChange={(v) =>
+                      updateSectionStyle(firstBodySection.id, {
+                        title: { textAlign: v as 'left' | 'center' | 'right' },
+                      })
+                    }
+                    items={[
+                      { value: 'left', label: '左对齐' },
+                      { value: 'center', label: '居中' },
+                      { value: 'right', label: '右对齐' },
+                    ]}
+                  />
+                </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-xs opacity-75">显示标题分割线</span>
-                <Switch
-                  aria-label="显示标题分割线"
-                  checked={showDivider}
-                  onCheckedChange={setShowDivider}
-                />
+                <div className="flex items-center justify-between">
+                  <span className="text-xs opacity-75">显示标题分割线</span>
+                  <Switch
+                    aria-label="显示标题分割线"
+                    checked={firstBodyResolved.divider.visible}
+                    onCheckedChange={(checked) =>
+                      updateSectionStyle(firstBodySection.id, {
+                        divider: { visible: checked },
+                      })
+                    }
+                  />
+                </div>
               </div>
-            </div>
-          </Glass>
-        </aside>
+            </Glass>
+          </aside>
+        )}
       </main>
 
       {/* 底部悬浮缩放胶囊 */}
@@ -154,7 +264,7 @@ export function App() {
           className="flex items-center gap-3 rounded-full px-4 py-1.5"
         >
           <span className="tabular-nums text-xs font-medium opacity-80">
-            第 1 / 1 页
+            模块数：{resume.sections.length}
           </span>
           <span className="h-3.5 w-px bg-current opacity-20" />
           <span className="tabular-nums w-10 text-center text-xs font-medium">
@@ -163,7 +273,7 @@ export function App() {
           <Stepper
             size="sm"
             min={50}
-            max={140}
+            max={150}
             step={10}
             value={zoom}
             onValueChange={setZoom}
