@@ -21,7 +21,7 @@ export function FluidSegmentedControl({
   } as CSSProperties;
 
   return (
-    <div className="w-full [container-type:inline-size]">
+    <div className="w-full @container">
       <SegmentedControl
         items={items}
         className={className}
