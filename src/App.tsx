@@ -85,6 +85,7 @@ export function App() {
   const outlineItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const initializedSelectionRef = useRef(false);
   const prevSqueezedRef = useRef<boolean | null>(null);
+  const autoCollapsedBySqueezeRef = useRef(false);
 
   useEffect(() => {
     void hydrate();
@@ -107,10 +108,29 @@ export function App() {
   useEffect(() => {
     const wasSqueezed = prevSqueezedRef.current;
     prevSqueezedRef.current = isSidebarSqueezed;
+
     if (isSidebarSqueezed && (wasSqueezed === false || wasSqueezed === null)) {
-      setSidebarCollapsed(true);
+      if (!useUIStore.getState().sidebarCollapsed) {
+        autoCollapsedBySqueezeRef.current = true;
+        setSidebarCollapsed(true);
+      }
+      return;
+    }
+
+    if (!isSidebarSqueezed && wasSqueezed === true) {
+      if (autoCollapsedBySqueezeRef.current) {
+        autoCollapsedBySqueezeRef.current = false;
+        setSidebarCollapsed(false);
+      }
     }
   }, [isSidebarSqueezed, setSidebarCollapsed]);
+
+  const handleToggleSidebar = () => {
+    if (!isSidebarSqueezed) {
+      autoCollapsedBySqueezeRef.current = false;
+    }
+    toggleSidebar();
+  };
 
   const dockedSidebarWidth = Math.min(
     SIDEBAR_MAX_WIDTH,
@@ -173,7 +193,7 @@ export function App() {
                   label: isSidebarVisible ? '收起左侧操作栏' : '展开左侧操作栏',
                   icon: <PanelLeft className="h-4 w-4" />,
                   pressed: isSidebarVisible,
-                  onSelect: toggleSidebar,
+                  onSelect: handleToggleSidebar,
                 },
               ],
               <ToolbarTitle
