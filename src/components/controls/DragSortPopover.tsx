@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   closestCenter,
   DndContext,
+  DragOverlay,
   PointerSensor,
   useSensor,
   useSensors,
@@ -16,7 +17,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Button, Glass } from 'glisse';
-import { ArrowUpDown, GripVertical } from 'lucide-react';
+import { ArrowUpDown, Ban, GripVertical } from 'lucide-react';
 
 export interface SortablePopoverItem {
   id: string;
@@ -38,10 +39,9 @@ export interface DragSortPopoverProps {
 interface SortableRowProps {
   item: SortablePopoverItem;
   index: number;
-  isOutOfBounds: boolean;
 }
 
-function SortableRow({ item, index, isOutOfBounds }: SortableRowProps) {
+function SortableRow({ item, index }: SortableRowProps) {
   const {
     attributes,
     listeners,
@@ -60,17 +60,13 @@ function SortableRow({ item, index, isOutOfBounds }: SortableRowProps) {
         transform: CSS.Transform.toString(transform),
         transition,
         backgroundColor: isDragging
-          ? isOutOfBounds
-            ? 'rgba(255, 56, 60, 0.14)'
-            : 'var(--studio-surface-active)'
+          ? 'transparent'
           : 'var(--studio-surface-subtle)',
         borderColor: isDragging
-          ? isOutOfBounds
-            ? 'rgba(255, 56, 60, 0.65)'
-            : 'var(--studio-focus-ring)'
+          ? 'var(--studio-focus-ring)'
           : 'var(--studio-border-subtle)',
-        zIndex: isDragging ? 20 : undefined,
-        opacity: item.dimmed ? 0.52 : 1,
+        borderStyle: isDragging ? 'dashed' : 'solid',
+        opacity: isDragging ? 0.32 : item.dimmed ? 0.52 : 1,
       }}
       className="flex cursor-grab items-center gap-2 rounded-xl border px-2.5 py-2 select-none active:cursor-grabbing"
     >
@@ -87,8 +83,9 @@ function SortableRow({ item, index, isOutOfBounds }: SortableRowProps) {
 
 /**
  * 通用 Liquid Glass 拖拽排序下拉框：
- * - 适用于大纲模块排序、经历/项目排序、要点列表排序
- * - 拖出下拉列表区域时鼠标强制变为 not-allowed 禁止样式，松手自动取消排序
+ * - 独立顶层遮罩拦截外部点击：点击任意空白/其他控件仅关闭菜单，不穿透触发底层事件
+ * - 使用 DragOverlay 在顶层渲染跟随拖拽项，拖出容器绝不被 overflow 遮挡
+ * - 拖出下拉列表区域时鼠标强制变为 not-allowed 禁止样式并高亮取消提示，松手自动取消排序
  */
 export function DragSortPopover({
   items,
@@ -108,7 +105,6 @@ export function DragSortPopover({
   const [isOutOfBounds, setIsOutOfBounds] = useState(false);
 
   const triggerWrapRef = useRef<HTMLDivElement | null>(null);
-  const popoverRef = useRef<HTMLDivElement | null>(null);
   const listBoundsRef = useRef<HTMLDivElement | null>(null);
   const outOfBoundsRef = useRef(false);
 
@@ -148,32 +144,20 @@ export function DragSortPopover({
   useEffect(() => {
     if (!open) return;
 
-    const handlePointerDown = (e: PointerEvent) => {
-      if (activeDragId) return;
-      const target = e.target as Node;
-      if (
-        popoverRef.current?.contains(target) ||
-        triggerWrapRef.current?.contains(target)
-      ) {
-        return;
-      }
-      setOpen(false);
-    };
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !activeDragId) {
+        e.preventDefault();
+        e.stopPropagation();
         setOpen(false);
       }
     };
 
     const handleResize = () => updatePosition();
 
-    window.addEventListener('pointerdown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('resize', handleResize);
     return () => {
-      window.removeEventListener('pointerdown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('resize', handleResize);
     };
   }, [open, activeDragId]);
@@ -234,6 +218,10 @@ export function DragSortPopover({
     setActiveDragId(null);
   };
 
+  const activeIndex = activeDragId
+    ? items.findIndex((i) => i.id === activeDragId)
+    : -1;
+  const activeItem = activeIndex >= 0 ? items[activeIndex] : null;
   const isDisabled = disabled || items.length < 2;
 
   return (
@@ -272,40 +260,56 @@ export function DragSortPopover({
       {open &&
         anchorPos &&
         createPortal(
-          <div
-            ref={popoverRef}
-            className="studio-chrome fixed z-50"
-            style={{
-              top: `${anchorPos.top}px`,
-              left: `${anchorPos.left}px`,
-              width: `${popoverWidth}px`,
-            }}
-          >
-            <Glass
-              variant="regular"
-              className="studio-glass-panel rounded-2xl p-3"
-            >
-              <div className="mb-2 flex items-center justify-between px-0.5">
-                <span className="text-[12px] font-semibold">{title}</span>
-                <span
-                  className="text-[10.5px] font-medium transition-colors"
-                  style={{
-                    color: isOutOfBounds ? '#ff383c' : 'var(--lg-muted)',
-                  }}
-                >
-                  {isOutOfBounds ? '超出范围，松手取消' : '拖拽调整顺序'}
-                </span>
-              </div>
+          <>
+            {/* 独立顶层拦截层：点击外部仅关闭菜单，彻底阻断事件穿透到底层元素 */}
+            <div
+              className="studio-chrome fixed inset-0 z-40 bg-transparent"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!activeDragId) {
+                  setOpen(false);
+                }
+              }}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!activeDragId) {
+                  setOpen(false);
+                }
+              }}
+            />
 
-              <div
-                ref={listBoundsRef}
-                className="max-h-[300px] space-y-1.5 overflow-y-auto overflow-x-hidden rounded-xl p-1 transition-colors"
-                style={{
-                  backgroundColor: isOutOfBounds
-                    ? 'rgba(255, 56, 60, 0.06)'
-                    : 'transparent',
-                }}
+            <div
+              className="studio-chrome fixed z-50"
+              style={{
+                top: `${anchorPos.top}px`,
+                left: `${anchorPos.left}px`,
+                width: `${popoverWidth}px`,
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Glass
+                variant="regular"
+                className="studio-glass-panel rounded-2xl p-3"
               >
+                <div className="mb-2 flex items-center justify-between px-0.5">
+                  <span className="text-[12px] font-semibold">{title}</span>
+                  <span
+                    className="text-[10.5px] font-medium transition-colors"
+                    style={{
+                      color: isOutOfBounds ? '#ff383c' : 'var(--lg-muted)',
+                    }}
+                  >
+                    {isOutOfBounds ? '超出范围，松手取消' : '拖拽调整顺序'}
+                  </span>
+                </div>
+
                 <DndContext
                   sensors={sensors}
                   collisionDetection={closestCenter}
@@ -313,23 +317,64 @@ export function DragSortPopover({
                   onDragEnd={handleDragEnd}
                   onDragCancel={handleDragCancel}
                 >
-                  <SortableContext
-                    items={items.map((i) => i.id)}
-                    strategy={verticalListSortingStrategy}
+                  <div
+                    ref={listBoundsRef}
+                    className="max-h-[300px] space-y-1.5 overflow-y-auto overflow-x-hidden rounded-xl p-1 transition-colors"
+                    style={{
+                      backgroundColor: isOutOfBounds
+                        ? 'rgba(255, 56, 60, 0.06)'
+                        : 'transparent',
+                    }}
                   >
-                    {items.map((item, idx) => (
-                      <SortableRow
-                        key={item.id}
-                        item={item}
-                        index={idx}
-                        isOutOfBounds={isOutOfBounds}
-                      />
-                    ))}
-                  </SortableContext>
+                    <SortableContext
+                      items={items.map((i) => i.id)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      {items.map((item, idx) => (
+                        <SortableRow key={item.id} item={item} index={idx} />
+                      ))}
+                    </SortableContext>
+                  </div>
+
+                  {/* 顶层 DragOverlay：拖出列表容器时始终清晰可见，不被 overflow 裁剪 */}
+                  <DragOverlay dropAnimation={null} zIndex={60}>
+                    {activeItem ? (
+                      <div
+                        className="studio-glass-panel flex items-center gap-2 rounded-xl border px-2.5 py-2 select-none"
+                        style={{
+                          width: `${popoverWidth - 32}px`,
+                          backgroundColor: isOutOfBounds
+                            ? 'color-mix(in srgb, var(--lg-destructive) 16%, var(--lg-surface))'
+                            : 'var(--lg-surface)',
+                          color: isOutOfBounds
+                            ? 'var(--lg-destructive)'
+                            : 'var(--lg-foreground)',
+                          borderColor: isOutOfBounds
+                            ? 'var(--lg-destructive)'
+                            : 'var(--studio-focus-ring)',
+                          backdropFilter: 'blur(14px) saturate(1.6)',
+                          WebkitBackdropFilter: 'blur(14px) saturate(1.6)',
+                          opacity: isOutOfBounds ? 0.92 : 1,
+                        }}
+                      >
+                        {isOutOfBounds ? (
+                          <Ban className="h-3.5 w-3.5 shrink-0 text-[#ff383c]" />
+                        ) : (
+                          <GripVertical className="studio-muted h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">
+                          {activeItem.label}
+                        </span>
+                        <span className="tabular-nums text-[10.5px] opacity-75">
+                          {isOutOfBounds ? '取消' : activeIndex + 1}
+                        </span>
+                      </div>
+                    ) : null}
+                  </DragOverlay>
                 </DndContext>
-              </div>
-            </Glass>
-          </div>,
+              </Glass>
+            </div>
+          </>,
           document.body,
         )}
     </div>
