@@ -118,7 +118,7 @@ pnpm preview
 
 ### 部署说明
 
-本项目已内置 GitHub Pages 自动部署工作流（`.github/workflows/deploy-pages.yml`），推送至 `main` 分支后自动构建并发布至 GitHub Pages（`https://skyline523.github.io/Plint/`）。
+本项目已内置 GitHub Pages 自动部署工作流（`.github/workflows/deploy-pages.yml`），推送至 `main` 分支后自动构建并发布至 GitHub Pages（`https://skyline523.github.io/plint/`）。
 
 也可在运行 `pnpm build` 后，将生成的 `dist/` 目录直接部署至任意静态托管平台（如 **Vercel**、**Cloudflare Pages**、**Netlify**）：
 - **Build Command**：`pnpm build`
