@@ -1,16 +1,28 @@
 import type { MutableRefObject } from 'react';
-import { Glass, Menu, type MenuEntry } from 'glisse';
 import {
   Briefcase,
   FileText,
   FolderKanban,
   GraduationCap,
-  ListChecks,
   Plus,
   UserRound,
 } from 'lucide-react';
 import { FluidSegmentedControl } from '@/components/controls/FluidSegmentedControl';
 import { GlassScrollArea } from '@/components/controls/GlassScrollArea';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useActiveResume, useResumeStore } from '@/store/useResumeStore';
 import { useUIStore } from '@/store/useUIStore';
 import type { SectionType } from '@/types/resume';
@@ -49,117 +61,112 @@ export function LeftOperationSidebar({
     });
   };
 
-  const addMenuItems: MenuEntry[] = [
-    {
-      label: '要点列表（如个人优势 / 技能）',
-      icon: <ListChecks className="h-3.5 w-3.5" />,
-      onSelect: () => handleAddModule('rich-list'),
-    },
-    {
-      label: '工作 / 实习经历',
-      icon: <Briefcase className="h-3.5 w-3.5" />,
-      onSelect: () => handleAddModule('experience'),
-    },
-    {
-      label: '项目经历（含简介 / 技术栈）',
-      icon: <FolderKanban className="h-3.5 w-3.5" />,
-      onSelect: () => handleAddModule('project'),
-    },
-    {
-      label: '教育经历',
-      icon: <GraduationCap className="h-3.5 w-3.5" />,
-      onSelect: () => handleAddModule('education'),
-    },
-    {
-      label: '自定义纯富文本模块',
-      icon: <FileText className="h-3.5 w-3.5" />,
-      onSelect: () => handleAddModule('custom-text'),
-    },
-    'separator',
-    {
-      label: '个人信息头部',
-      icon: <UserRound className="h-3.5 w-3.5" />,
-      onSelect: () => handleAddModule('header'),
-    },
-  ];
-
   const visibleCount = resume.sections.filter((s) => s.visible).length;
 
   return (
     <aside
-      className="studio-chrome fixed top-[68px] bottom-5 left-4 z-25 flex flex-col"
+      className="flex h-full shrink-0 flex-col border-r border-border bg-background"
       style={{ width: `${width}px` }}
     >
-      <Glass
-        variant="regular"
-        className="studio-glass-panel flex h-full flex-col overflow-hidden rounded-[24px] p-4"
-      >
-        {/* 顶部标题 + 排序下拉按钮 + 添加模块菜单 + 一级 Tab 切换 */}
-        <div className="mb-3 space-y-2.5">
-          <div className="flex min-h-[30px] items-center justify-between gap-2 px-1">
-            <div className="flex min-w-0 items-baseline gap-2">
-              <span className="text-[13.5px] font-semibold tracking-wide">
-                简历操作面板
-              </span>
-              <span className="studio-muted tabular-nums text-[11px]">
-                {visibleCount}/{resume.sections.length} 显示
-              </span>
-            </div>
-
-            <div className="sidebar-header-actions flex shrink-0 items-center gap-1.5">
-              <SectionSortPopover />
-              <Menu
-                aria-label="添加简历模块"
-                icon={<Plus className="h-3.5 w-3.5" />}
-                align="end"
-                items={addMenuItems}
-              />
-            </div>
+      {/* 顶部标题 + 排序 / 新增按钮 + 一级 Tab 切换 */}
+      <div className="shrink-0 space-y-3 border-b border-border px-4 pt-3.5 pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="text-[13.5px] font-semibold tracking-tight text-foreground">
+              简历操作面板
+            </span>
+            <Badge variant="secondary" className="font-mono text-[10.5px] tabular-nums">
+              {visibleCount}/{resume.sections.length} 显示
+            </Badge>
           </div>
 
-          <FluidSegmentedControl
-            size="sm"
-            value={sidebarMode}
-            onValueChange={(v) => setSidebarMode(v as 'modules' | 'global')}
-            items={[
-              { value: 'modules', label: '模块大纲' },
-              { value: 'global', label: '全局页面' },
-            ]}
-          />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <SectionSortPopover />
+
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="icon-sm"
+                      aria-label="添加简历模块"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>添加简历模块</TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => handleAddModule('custom-text')}>
+                  <FileText />
+                  <span>富文本模块（个人优势 / 技能 / 简介）</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => handleAddModule('experience')}>
+                  <Briefcase />
+                  <span>工作 / 实习经历</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => handleAddModule('project')}>
+                  <FolderKanban />
+                  <span>项目经历</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => handleAddModule('education')}>
+                  <GraduationCap />
+                  <span>教育经历</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => handleAddModule('header')}>
+                  <UserRound />
+                  <span>个人信息头部</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
 
-        {sidebarMode === 'modules' ? (
-          <GlassScrollArea
-            className="flex-1"
-            contentClassName="space-y-2 px-0.5 pr-2.5 pb-2"
-            topInset={2}
-            bottomInset={4}
-            rightInset={0}
-          >
-            {resume.sections.map((section) => (
-              <SectionOutlineCard
-                key={section.id}
-                section={section}
-                globalTheme={resume.globalTheme}
-                isExpanded={selectedSectionId === section.id}
-                registerRef={(el) => {
-                  outlineItemRefs.current[section.id] = el;
-                }}
-              />
-            ))}
-          </GlassScrollArea>
-        ) : (
-          <GlassScrollArea
-            className="flex-1"
-            contentClassName="px-0.5 pr-2.5 pt-0.5"
-            topInset={2}
-            bottomInset={4}
-            rightInset={0}
-          >
-            <GlobalStylePanel />
-          </GlassScrollArea>
-        )}
-      </Glass>
+        <FluidSegmentedControl
+          value={sidebarMode}
+          onValueChange={(v) => setSidebarMode(v as 'modules' | 'global')}
+          items={[
+            { value: 'modules', label: '模块大纲' },
+            { value: 'global', label: '全局页面' },
+          ]}
+        />
+      </div>
+
+      {/* 列表滚动内容区 */}
+      {sidebarMode === 'modules' ? (
+        <GlassScrollArea
+          className="flex-1"
+          contentClassName="space-y-2 p-3.5"
+          topInset={4}
+          bottomInset={4}
+          rightInset={2}
+        >
+          {resume.sections.map((section) => (
+            <SectionOutlineCard
+              key={section.id}
+              section={section}
+              globalTheme={resume.globalTheme}
+              isExpanded={selectedSectionId === section.id}
+              registerRef={(el) => {
+                outlineItemRefs.current[section.id] = el;
+              }}
+            />
+          ))}
+        </GlassScrollArea>
+      ) : (
+        <GlassScrollArea
+          className="flex-1"
+          contentClassName="p-3.5"
+          topInset={4}
+          bottomInset={4}
+          rightInset={2}
+        >
+          <GlobalStylePanel />
+        </GlassScrollArea>
+      )}
     </aside>
   );
 }
