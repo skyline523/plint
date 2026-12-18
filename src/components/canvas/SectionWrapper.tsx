@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import { ContextMenu, type MenuEntry } from 'glisse';
 import {
   ArrowDown,
@@ -9,31 +9,31 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
-import {
-  hasSectionOverride,
-  resolveSectionStyle,
-  textStyleToCss,
-} from '@/core/styleResolver';
+import { hasSectionOverride } from '@/core/styleResolver';
 import { useResumeStore } from '@/store/useResumeStore';
-import type { GlobalThemeConfig, ResumeSection } from '@/types/resume';
-import { renderSectionContent } from './sections/renderSection';
+import type { ResumeSection } from '@/types/resume';
 
 interface SectionWrapperProps {
   section: ResumeSection;
   sectionIndex: number;
   totalSections: number;
-  globalTheme: GlobalThemeConfig;
   isSelected: boolean;
+  /** 仅在模块首次出现的页面展示悬浮快捷条，避免跨页重复 */
+  showQuickActions?: boolean;
+  marginTopPx?: number;
   onSelect: (sectionId: string) => void;
+  children: ReactNode;
 }
 
 export function SectionWrapper({
   section,
   sectionIndex,
   totalSections,
-  globalTheme,
   isSelected,
+  showQuickActions = true,
+  marginTopPx = 0,
   onSelect,
+  children,
 }: SectionWrapperProps) {
   const reorderSections = useResumeStore((s) => s.reorderSections);
   const duplicateSection = useResumeStore((s) => s.duplicateSection);
@@ -42,11 +42,6 @@ export function SectionWrapper({
   const syncSectionStyleToAll = useResumeStore((s) => s.syncSectionStyleToAll);
   const removeSection = useResumeStore((s) => s.removeSection);
 
-  const resolved = resolveSectionStyle(
-    globalTheme,
-    section.type,
-    section.styleOverride,
-  );
   const customized = hasSectionOverride(section.styleOverride);
   const canMoveUp = sectionIndex > 0;
   const canMoveDown = sectionIndex < totalSections - 1;
@@ -100,23 +95,6 @@ export function SectionWrapper({
     },
   ];
 
-  const divider = resolved.divider;
-  const showBottomRule =
-    divider.visible && divider.style !== 'none' && divider.style !== 'left-bar';
-  const showLeftBar = divider.visible && divider.style === 'left-bar';
-
-  const headerContainerStyle: CSSProperties = {
-    paddingBottom: showBottomRule ? `${divider.marginTop}px` : undefined,
-    marginBottom: `${divider.marginBottom}px`,
-    borderBottom: showBottomRule
-      ? `${divider.thickness}px ${divider.style === 'dashed' ? 'dashed' : 'solid'} ${divider.color}`
-      : 'none',
-    borderLeft: showLeftBar
-      ? `${Math.max(3, divider.thickness * 2)}px solid ${divider.color}`
-      : 'none',
-    paddingLeft: showLeftBar ? '8px' : undefined,
-  };
-
   return (
     <ContextMenu items={contextMenuItems} aria-label={`${section.title} 模块菜单`}>
       <section
@@ -124,8 +102,7 @@ export function SectionWrapper({
         data-selected={isSelected}
         data-section-id={section.id}
         style={{
-          marginTop: `${resolved.marginTop}px`,
-          marginBottom: `${resolved.marginBottom}px`,
+          marginTop: marginTopPx > 0 ? `${marginTopPx}px` : undefined,
         }}
         onClick={(e) => {
           e.stopPropagation();
@@ -133,7 +110,7 @@ export function SectionWrapper({
         }}
       >
         {/* 选中态右上角悬浮快捷操作条（打印自动隐藏，不影响纸面排版） */}
-        {isSelected && (
+        {isSelected && showQuickActions && (
           <div
             className="studio-chrome resume-section-actions"
             onClick={(e) => e.stopPropagation()}
@@ -188,20 +165,7 @@ export function SectionWrapper({
           </div>
         )}
 
-        {/* 统一模块标题与分割线（Header 模块自有姓名标题，不重复渲染） */}
-        {section.type !== 'header' && section.showTitle && (
-          <div className="resume-section-header" style={headerContainerStyle}>
-            <h2
-              className="m-0"
-              style={textStyleToCss(resolved.title, globalTheme.fontFamily)}
-            >
-              {section.title}
-            </h2>
-          </div>
-        )}
-
-        {/* 模块主体渲染 */}
-        {renderSectionContent(section, resolved, globalTheme)}
+        {children}
       </section>
     </ContextMenu>
   );

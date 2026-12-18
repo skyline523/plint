@@ -1,4 +1,4 @@
-/* 高保真矢量 PDF 打印隔离规则 */
+/* 高保真矢量 PDF 打印隔离规则（与多张实体 A4 纸张预览 1:1 对齐） */
 
 @page {
   size: A4 portrait;
@@ -22,7 +22,7 @@
   }
 
   .studio-chrome,
-  .page-break-guide {
+  .resume-measure-stage {
     display: none !important;
   }
 
@@ -33,34 +33,46 @@
     display: block !important;
   }
 
+  .resume-canvas-stage > div {
+    padding-left: 0 !important;
+    display: block !important;
+  }
+
   .resume-canvas-footprint,
   .resume-canvas-scale {
     transform: none !important;
     width: 210mm !important;
+    height: auto !important;
     min-height: auto !important;
     margin: 0 !important;
   }
 
-  .resume-paper {
+  .resume-pages-stack {
+    display: block !important;
+    gap: 0 !important;
+  }
+
+  /* 每张预览 A4 纸严格对应 PDF 中的一页（296.5mm 避免亚像素舍入产生多余空白末页） */
+  .resume-paper,
+  .resume-paper-sheet {
     width: 210mm !important;
-    min-height: auto !important;
+    height: 296.5mm !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
     box-shadow: none !important;
     margin: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .resume-paper-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
 
   .resume-section-box,
   .resume-section-box:hover,
   .resume-section-box[data-selected="true"] {
     outline: none !important;
-  }
-
-  .resume-section-header {
-    break-after: avoid;
-    page-break-after: avoid;
-  }
-
-  .resume-item-keep-together {
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 }
