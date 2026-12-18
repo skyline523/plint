@@ -1,18 +1,8 @@
-import { Button, Input, Stepper, Switch } from 'glisse';
-import {
-  ChevronRight,
-  Copy,
-  Eye,
-  EyeOff,
-  RotateCcw,
-  Trash2,
-} from 'lucide-react';
+import { Input, Switch } from 'glisse';
+import { ChevronRight, Copy, Eye, EyeOff, Trash2 } from 'lucide-react';
 import { FluidSegmentedControl } from '@/components/controls/FluidSegmentedControl';
 import { renderSectionEditor } from '@/components/editors/renderEditor';
-import {
-  hasSectionOverride,
-  resolveSectionStyle,
-} from '@/core/styleResolver';
+import { hasSectionOverride } from '@/core/styleResolver';
 import { useResumeStore } from '@/store/useResumeStore';
 import { useUIStore, type SectionPanelTab } from '@/store/useUIStore';
 import type {
@@ -20,6 +10,7 @@ import type {
   ResumeSection,
   SectionType,
 } from '@/types/resume';
+import { SectionStyleInspector } from './SectionStyleInspector';
 
 const SECTION_TYPE_LABEL: Record<SectionType, string> = {
   header: '头部',
@@ -44,8 +35,6 @@ export function SectionOutlineCard({
   registerRef,
 }: SectionOutlineCardProps) {
   const updateSectionMeta = useResumeStore((s) => s.updateSectionMeta);
-  const updateSectionStyle = useResumeStore((s) => s.updateSectionStyle);
-  const resetSectionStyle = useResumeStore((s) => s.resetSectionStyle);
   const toggleSectionVisibility = useResumeStore((s) => s.toggleSectionVisibility);
   const duplicateSection = useResumeStore((s) => s.duplicateSection);
   const removeSection = useResumeStore((s) => s.removeSection);
@@ -59,11 +48,6 @@ export function SectionOutlineCard({
   const setSectionPanelTab = useUIStore((s) => s.setSectionPanelTab);
 
   const customized = hasSectionOverride(section.styleOverride);
-  const resolved = resolveSectionStyle(
-    globalTheme,
-    section.type,
-    section.styleOverride,
-  );
 
   return (
     <div
@@ -229,87 +213,12 @@ export function SectionOutlineCard({
                 {isExpanded && renderSectionEditor(section)}
               </div>
             ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="studio-muted text-[11px] font-medium">
-                    当前模块独立样式
-                  </span>
-                  {customized && (
-                    <Button
-                      size="sm"
-                      icon={<RotateCcw className="h-3.5 w-3.5" />}
-                      onClick={() => resetSectionStyle(section.id)}
-                    >
-                      恢复默认
-                    </Button>
-                  )}
-                </div>
-
-                {/* 标题对齐 */}
-                <div className="space-y-1.5">
-                  <div className="studio-muted text-[11.5px] font-medium">
-                    标题对齐方式
-                  </div>
-                  <FluidSegmentedControl
-                    size="sm"
-                    value={resolved.title.textAlign}
-                    onValueChange={(v) =>
-                      updateSectionStyle(section.id, {
-                        title: {
-                          textAlign: v as 'left' | 'center' | 'right',
-                        },
-                      })
-                    }
-                    items={[
-                      { value: 'left', label: '左对齐' },
-                      { value: 'center', label: '居中' },
-                      { value: 'right', label: '右对齐' },
-                    ]}
-                  />
-                </div>
-
-                {/* 标题字号 */}
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-[12.5px] font-medium">标题字号</div>
-                    <div className="studio-muted tabular-nums text-[11px]">
-                      {resolved.title.fontSize} px
-                    </div>
-                  </div>
-                  <Stepper
-                    size="sm"
-                    min={12}
-                    max={28}
-                    step={0.5}
-                    value={resolved.title.fontSize}
-                    onValueChange={(val) =>
-                      updateSectionStyle(section.id, {
-                        title: { fontSize: val },
-                      })
-                    }
-                  />
-                </div>
-
-                {/* 分割线开关 */}
-                {section.type !== 'header' && (
-                  <div className="flex items-center justify-between pt-0.5">
-                    <span className="text-[12.5px] font-medium">
-                      显示标题分割线
-                    </span>
-                    <span className="studio-switch-wrap">
-                      <Switch
-                        aria-label="显示标题分割线"
-                        checked={resolved.divider.visible}
-                        onCheckedChange={(checked) =>
-                          updateSectionStyle(section.id, {
-                            divider: { visible: checked },
-                          })
-                        }
-                      />
-                    </span>
-                  </div>
-                )}
-              </div>
+              isExpanded && (
+                <SectionStyleInspector
+                  section={section}
+                  globalTheme={globalTheme}
+                />
+              )
             )}
           </div>
         </div>

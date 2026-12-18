@@ -1,5 +1,5 @@
 import type { MutableRefObject } from 'react';
-import { Glass, Menu, Stepper, type MenuEntry } from 'glisse';
+import { Glass, Menu, type MenuEntry } from 'glisse';
 import {
   Briefcase,
   FileText,
@@ -14,6 +14,7 @@ import { GlassScrollArea } from '@/components/controls/GlassScrollArea';
 import { useActiveResume, useResumeStore } from '@/store/useResumeStore';
 import { useUIStore } from '@/store/useUIStore';
 import type { SectionType } from '@/types/resume';
+import { GlobalStylePanel } from './GlobalStylePanel';
 import { SectionOutlineCard } from './SectionOutlineCard';
 import { SectionSortPopover } from './SectionSortPopover';
 
@@ -28,8 +29,6 @@ export function LeftOperationSidebar({
 }: LeftOperationSidebarProps) {
   const resume = useActiveResume();
   const addSection = useResumeStore((s) => s.addSection);
-  const updateGlobalTheme = useResumeStore((s) => s.updateGlobalTheme);
-  const setCompactnessPreset = useResumeStore((s) => s.setCompactnessPreset);
 
   const selectedSectionId = useUIStore((s) => s.selectedSectionId);
   const selectSection = useUIStore((s) => s.selectSection);
@@ -150,70 +149,14 @@ export function LeftOperationSidebar({
             ))}
           </GlassScrollArea>
         ) : (
-          /* 全局页面设置模式 */
           <GlassScrollArea
             className="flex-1"
-            contentClassName="space-y-5 px-1 pr-2.5 pt-1"
+            contentClassName="px-0.5 pr-2.5 pt-0.5"
             topInset={2}
             bottomInset={4}
             rightInset={0}
           >
-            <div className="space-y-2">
-              <div className="studio-muted text-[11.5px] font-medium">
-                排版紧凑度预设
-              </div>
-              <FluidSegmentedControl
-                size="sm"
-                value={resume.globalTheme.compactness}
-                onValueChange={(v) =>
-                  setCompactnessPreset(v as 'relaxed' | 'standard' | 'compact')
-                }
-                items={[
-                  { value: 'relaxed', label: '宽松' },
-                  { value: 'standard', label: '标准' },
-                  { value: 'compact', label: '紧凑' },
-                ]}
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-[12.5px] font-medium">上下页边距</div>
-                <div className="studio-muted tabular-nums text-[11px]">
-                  {resume.globalTheme.pageMarginTop} mm
-                </div>
-              </div>
-              <Stepper
-                size="sm"
-                min={8}
-                max={26}
-                step={1}
-                value={resume.globalTheme.pageMarginTop}
-                onValueChange={(val) =>
-                  updateGlobalTheme({
-                    pageMarginTop: val,
-                    pageMarginBottom: val,
-                  })
-                }
-              />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-[12.5px] font-medium">左右页边距</div>
-                <div className="studio-muted tabular-nums text-[11px]">
-                  {resume.globalTheme.pageMarginX} mm
-                </div>
-              </div>
-              <Stepper
-                size="sm"
-                min={8}
-                max={26}
-                step={1}
-                value={resume.globalTheme.pageMarginX}
-                onValueChange={(val) => updateGlobalTheme({ pageMarginX: val })}
-              />
-            </div>
+            <GlobalStylePanel />
           </GlassScrollArea>
         )}
       </Glass>

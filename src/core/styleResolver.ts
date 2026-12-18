@@ -315,7 +315,7 @@ export function bulletStyleToCssListType(
   }
 }
 
-/** 内置极简克制色板（供右侧颜色选择器选用） */
+/** 内置极简克制色板（供模板层保留引用） */
 export const MINIMAL_COLOR_SWATCHES = [
   { name: '印刷纯黑', hex: '#111111' },
   { name: '炭墨深灰', hex: '#262626' },
@@ -325,4 +325,43 @@ export const MINIMAL_COLOR_SWATCHES = [
   { name: '莫兰迪蓝灰', hex: '#334E68' },
   { name: '墨松深绿', hex: '#1E463A' },
   { name: '暗雅酒红', hex: '#5C1F2B' },
+] as const;
+
+export const FONT_FAMILY_PRESETS = [
+  {
+    value:
+      '"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Inter", -apple-system, sans-serif',
+    label: '极简无衬线（默认）',
+  },
+  {
+    value:
+      '"Microsoft YaHei", "PingFang SC", "Source Han Sans SC", Arial, sans-serif',
+    label: '经典商务黑体',
+  },
+  {
+    value:
+      '"Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif',
+    label: '典雅极简宋体',
+  },
+  {
+    value:
+      '"JetBrains Mono", "SF Mono", "Cascadia Code", "PingFang SC", monospace',
+    label: '技术等宽混排',
+  },
+] as const;
+
+export const FONT_WEIGHT_OPTIONS = [
+  { value: '300', label: '细体 (300)' },
+  { value: '400', label: '常规 (400)' },
+  { value: '500', label: '中等 (500)' },
+  { value: '600', label: '半粗 (600)' },
+  { value: '700', label: '加粗 (700)' },
+] as const;
+
+export const BULLET_STYLE_OPTIONS = [
+  { value: 'disc', label: '实心圆点 •' },
+  { value: 'circle', label: '空心圆 ◦' },
+  { value: 'dash', label: '短横线 –' },
+  { value: 'decimal', label: '数字编号 1.' },
+  { value: 'none', label: '无符号' },
 ] as const;

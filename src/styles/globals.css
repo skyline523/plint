@@ -95,10 +95,19 @@ body {
   box-shadow: var(--studio-glass-elevation);
 }
 
-/* 左侧操作栏内 Glisse Input 自动撑满父容器，避免 336px 默认上限截断长日期或留白 */
+/* 左侧操作栏内 Glisse Input / Select 适配父容器宽度 */
 .studio-glass-panel .lg-input {
   width: 100%;
   max-width: none;
+}
+
+.studio-glass-panel .lg-select {
+  max-width: 100%;
+}
+
+.studio-glass-panel .lg-select select {
+  width: 100%;
+  font-size: 12px;
 }
 
 .studio-glass-pill {
