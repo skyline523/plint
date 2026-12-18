@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ResumeCanvas } from '@/components/canvas/ResumeCanvas';
 import { BottomZoomBar } from '@/components/chrome/BottomZoomBar';
 import { LeftOperationSidebar } from '@/components/chrome/LeftOperationSidebar';
+import { ResumeManagerModal } from '@/components/chrome/ResumeManagerModal';
 import { TemplateDialog } from '@/components/chrome/TemplateDialog';
 import { TopToolbar } from '@/components/chrome/TopToolbar';
 import { GlassScrollArea } from '@/components/controls/GlassScrollArea';
@@ -194,6 +195,7 @@ export function App() {
         onFitWidth={handleFitWidth}
       />
 
+      <ResumeManagerModal />
       <TemplateDialog />
       <GlassToast />
     </div>

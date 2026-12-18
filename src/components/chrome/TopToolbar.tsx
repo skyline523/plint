@@ -1,13 +1,12 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Button, Input, Menu, Toolbar, ToolbarTitle, type MenuEntry } from 'glisse';
 import {
-  Check,
   CopyPlus,
   Download,
   FileDown,
   FileJson,
+  Files,
   FileUp,
-  FolderOpen,
   LayoutTemplate,
   Maximize2,
   Minimize2,
@@ -15,7 +14,6 @@ import {
   PanelLeft,
   Redo2,
   Sun,
-  Trash2,
   Undo2,
 } from 'lucide-react';
 import {
@@ -44,9 +42,7 @@ export function TopToolbar({
   const resumes = useResumeStore((s) => s.resumes);
   const customTemplates = useResumeStore((s) => s.customTemplates);
   const renameResume = useResumeStore((s) => s.renameResume);
-  const setActiveResume = useResumeStore((s) => s.setActiveResume);
   const duplicateResume = useResumeStore((s) => s.duplicateResume);
-  const deleteResume = useResumeStore((s) => s.deleteResume);
   const importResume = useResumeStore((s) => s.importResume);
 
   const canUndo = useResumeHistory((s) => s.pastStates.length > 0);
@@ -68,9 +64,7 @@ export function TopToolbar({
 
   const currentTemplateName =
     getTemplateById(resume.templateId, customTemplates)?.name ?? '极简经典单栏';
-  const resumeList = Object.values(resumes).sort(
-    (a, b) => b.updatedAt - a.updatedAt,
-  );
+  const resumeCount = Object.keys(resumes).length;
 
   const startEditingTitle = () => {
     setTitleDraft(resume.name);
@@ -115,17 +109,6 @@ export function TopToolbar({
     showToast(`已成功导入简历《${result.data.name}》`, 'success');
   };
 
-  const handleSwitchResume = (id: string) => {
-    setActiveResume(id);
-    const target = useResumeStore.getState().resumes[id];
-    const firstBody =
-      target?.sections.find((s) => s.type !== 'header') ?? target?.sections[0];
-    selectSection(firstBody?.id ?? null);
-    if (target) {
-      showToast(`已切换至《${target.name}》`, 'info');
-    }
-  };
-
   const fileMenuItems: MenuEntry[] = [
     {
       label: '导出 JSON 备份',
@@ -144,36 +127,10 @@ export function TopToolbar({
       onSelect: () => {
         const copyId = duplicateResume(resume.id);
         if (copyId) {
-          showToast('已创建简历副本，可独立编辑投递版本', 'success');
+          showToast('已创建简历副本，可在「我的简历」中统一管理', 'success');
         }
       },
     },
-    ...(resumeList.length > 1
-      ? [
-          'separator' as const,
-          ...resumeList.map((doc) => ({
-            label: doc.name,
-            icon:
-              doc.id === resume.id ? (
-                <Check className="h-3.5 w-3.5 text-[#007aff]" />
-              ) : (
-                <FolderOpen className="h-3.5 w-3.5 opacity-65" />
-              ),
-            onSelect: () => handleSwitchResume(doc.id),
-          })),
-          'separator' as const,
-          {
-            label: '删除当前简历',
-            icon: <Trash2 className="h-3.5 w-3.5" />,
-            destructive: true,
-            onSelect: () => {
-              const name = resume.name;
-              deleteResume(resume.id);
-              showToast(`已删除简历《${name}》`, 'info');
-            },
-          },
-        ]
-      : []),
   ];
 
   return (
@@ -229,9 +186,7 @@ export function TopToolbar({
               >
                 <ToolbarTitle
                   title={resume.name}
-                  subtitle={`${currentTemplateName}${
-                    resumeList.length > 1 ? ` · 共 ${resumeList.length} 份简历` : ''
-                  }`}
+                  subtitle={`${currentTemplateName} · 共 ${resumeCount} 份简历`}
                 />
               </div>
             ),
@@ -252,12 +207,19 @@ export function TopToolbar({
             ],
             [
               {
+                label: '我的简历管理',
+                icon: <Files className="h-4 w-4" />,
+                onSelect: () => openModal('resumes'),
+              },
+              {
                 label: '模板库',
                 icon: <LayoutTemplate className="h-4 w-4" />,
                 onSelect: () => openModal('templates'),
               },
               {
-                label: previewOnly ? '退出纯净预览 (Ctrl+\\)' : '纯净预览 (Ctrl+\\)',
+                label: previewOnly
+                  ? '退出纯净预览 (Ctrl+\\)'
+                  : '纯净预览 (Ctrl+\\)',
                 icon: previewOnly ? (
                   <Minimize2 className="h-4 w-4" />
                 ) : (
@@ -279,7 +241,7 @@ export function TopToolbar({
             ],
             <div key="json-menu" className="topbar-menu-wrap">
               <Menu
-                aria-label="JSON 备份与多简历管理"
+                aria-label="JSON 备份与快速复制"
                 icon={<FileJson className="h-4 w-4" />}
                 align="end"
                 items={fileMenuItems}

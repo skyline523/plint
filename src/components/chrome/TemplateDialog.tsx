@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Button, Input, Modal, Switch } from 'glisse';
-import { BookmarkPlus, Check, FilePlus2, Sparkles, Trash2 } from 'lucide-react';
+import { BookmarkPlus, Check, FilePlus2, Pencil, Sparkles, Trash2 } from 'lucide-react';
 import { FluidSegmentedControl } from '@/components/controls/FluidSegmentedControl';
 import {
   useActiveResume,
@@ -23,6 +23,7 @@ export function TemplateDialog() {
   const applyTemplate = useResumeStore((s) => s.applyTemplate);
   const createResume = useResumeStore((s) => s.createResume);
   const saveCurrentAsTemplate = useResumeStore((s) => s.saveCurrentAsTemplate);
+  const renameCustomTemplate = useResumeStore((s) => s.renameCustomTemplate);
   const deleteCustomTemplate = useResumeStore((s) => s.deleteCustomTemplate);
 
   const isOpen = activeModal === 'templates';
@@ -34,6 +35,8 @@ export function TemplateDialog() {
   const [saveFormOpen, setSaveFormOpen] = useState(false);
   const [newTplName, setNewTplName] = useState('');
   const [newTplDesc, setNewTplDesc] = useState('');
+  const [renamingTplId, setRenamingTplId] = useState<string | null>(null);
+  const [renameTplDraft, setRenameTplDraft] = useState('');
 
   useEffect(() => {
     if (isOpen) {
@@ -298,32 +301,78 @@ export function TemplateDialog() {
 
                   {/* 模板信息 */}
                   <div className="mt-2.5 flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[13px] font-semibold">
-                        {tpl.name}
-                      </div>
+                    <div
+                      className="min-w-0 flex-1"
+                      onClick={(e) => {
+                        if (renamingTplId === tpl.id) e.stopPropagation();
+                      }}
+                    >
+                      {renamingTplId === tpl.id ? (
+                        <Input
+                          size="sm"
+                          autoFocus
+                          value={renameTplDraft}
+                          onValueChange={setRenameTplDraft}
+                          onBlur={() => {
+                            if (renameTplDraft.trim()) {
+                              renameCustomTemplate(tpl.id, renameTplDraft);
+                            }
+                            setRenamingTplId(null);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              if (renameTplDraft.trim()) {
+                                renameCustomTemplate(tpl.id, renameTplDraft);
+                              }
+                              setRenamingTplId(null);
+                            } else if (e.key === 'Escape') {
+                              setRenamingTplId(null);
+                            }
+                          }}
+                          aria-label="重命名自定义模板"
+                        />
+                      ) : (
+                        <div className="truncate text-[13px] font-semibold">
+                          {tpl.name}
+                        </div>
+                      )}
                       <p className="studio-muted mt-0.5 mb-0 line-clamp-2 text-[11px] leading-[1.45]">
                         {tpl.description}
                       </p>
                     </div>
 
                     {!tpl.isBuiltin && (
-                      <button
-                        type="button"
-                        title="删除自定义模板"
-                        aria-label={`删除模板 ${tpl.name}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteCustomTemplate(tpl.id);
-                          if (selectedId === tpl.id) {
-                            setSelectedId(allTemplates[0]?.id ?? '');
-                          }
-                          showToast(`已删除模板《${tpl.name}》`, 'info');
-                        }}
-                        className="outline-icon-btn outline-icon-btn-danger shrink-0"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <button
+                          type="button"
+                          title="重命名模板"
+                          aria-label={`重命名模板 ${tpl.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setRenamingTplId(tpl.id);
+                            setRenameTplDraft(tpl.name);
+                          }}
+                          className="outline-icon-btn"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          title="删除自定义模板"
+                          aria-label={`删除模板 ${tpl.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            deleteCustomTemplate(tpl.id);
+                            if (selectedId === tpl.id) {
+                              setSelectedId(allTemplates[0]?.id ?? '');
+                            }
+                            showToast(`已删除模板《${tpl.name}》`, 'info');
+                          }}
+                          className="outline-icon-btn outline-icon-btn-danger"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     )}
                   </div>
 
