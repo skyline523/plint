@@ -25,6 +25,8 @@ export type ResumeSlicePayload =
       kind: 'bullet';
       item: RichListItem;
       bulletNumber: number;
+      /** 当来源于统一富文本的 <ul> / <ol> 时，强制遵循编辑器中的有序/无序类型 */
+      forceListType?: 'ordered' | 'unordered';
     }
   | {
       kind: 'experience-head';
@@ -63,6 +65,75 @@ export interface ResumeSlice extends MeasurableSliceMeta {
 }
 
 const BULLET_GAP_PX = 4;
+
+export type ParsedRichBlock =
+  | { kind: 'unordered-item'; html: string }
+  | { kind: 'ordered-item'; html: string; index: number }
+  | { kind: 'html-block'; html: string };
+
+/**
+ * 将统一富文本 HTML（段落、无序列表、有序列表等）拆分为原子可分页块：
+ * 既支持在单个富文本编辑器内自由混排段落/无序/有序列表，又能在跨 A4 页时逐条平滑换页且不断行。
+ */
+export function parseRichHtmlToBlocks(html: string): ParsedRichBlock[] {
+  const trimmed = html.trim();
+  if (!trimmed) return [];
+  if (typeof DOMParser === 'undefined') {
+    return [{ kind: 'html-block', html: trimmed }];
+  }
+
+  const doc = new DOMParser().parseFromString(trimmed, 'text/html');
+  const blocks: ParsedRichBlock[] = [];
+
+  const isEmptyHtml = (raw: string) =>
+    !raw || raw === '<p></p>' || raw === '<p><br></p>' || raw === '<br>';
+
+  Array.from(doc.body.childNodes).forEach((node) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = node.textContent?.trim();
+      if (text) blocks.push({ kind: 'html-block', html: `<p>${text}</p>` });
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+    const el = node as HTMLElement;
+    const tag = el.tagName.toLowerCase();
+
+    if (tag === 'ul') {
+      Array.from(el.children).forEach((child) => {
+        if (child.tagName.toLowerCase() === 'li') {
+          const inner = child.innerHTML.trim();
+          if (!isEmptyHtml(inner)) {
+            blocks.push({ kind: 'unordered-item', html: inner });
+          }
+        }
+      });
+      return;
+    }
+
+    if (tag === 'ol') {
+      const startAttr = Number(el.getAttribute('start') || '1');
+      let counter = Number.isFinite(startAttr) && startAttr >= 1 ? startAttr : 1;
+      Array.from(el.children).forEach((child) => {
+        if (child.tagName.toLowerCase() === 'li') {
+          const inner = child.innerHTML.trim();
+          if (!isEmptyHtml(inner)) {
+            blocks.push({ kind: 'ordered-item', html: inner, index: counter });
+            counter += 1;
+          }
+        }
+      });
+      return;
+    }
+
+    const outer = el.outerHTML.trim();
+    if (!isEmptyHtml(outer)) {
+      blocks.push({ kind: 'html-block', html: outer });
+    }
+  });
+
+  return blocks;
+}
 
 /**
  * 将当前简历的所有可见模块拆解为原子可分页切片序列。
@@ -108,6 +179,51 @@ export function buildResumeSlices(
       });
     };
 
+    const pushRichHtmlBlocks = (
+      idPrefix: string,
+      html: string,
+      firstGap: number,
+      subsequentGap = BULLET_GAP_PX,
+    ): number => {
+      const blocks = parseRichHtmlToBlocks(html);
+      blocks.forEach((block, idx) => {
+        const gap = idx === 0 ? firstGap : subsequentGap;
+        if (block.kind === 'unordered-item') {
+          pushSlice(
+            `${idPrefix}_ul_${idx}`,
+            {
+              kind: 'bullet',
+              item: { id: `ul_${idx}`, html: block.html, visible: true },
+              bulletNumber: idx + 1,
+              forceListType: 'unordered',
+            },
+            gap,
+            false,
+          );
+        } else if (block.kind === 'ordered-item') {
+          pushSlice(
+            `${idPrefix}_ol_${idx}`,
+            {
+              kind: 'bullet',
+              item: { id: `ol_${idx}`, html: block.html, visible: true },
+              bulletNumber: block.index,
+              forceListType: 'ordered',
+            },
+            gap,
+            false,
+          );
+        } else {
+          pushSlice(
+            `${idPrefix}_blk_${idx}`,
+            { kind: 'custom-text', html: block.html },
+            gap,
+            false,
+          );
+        }
+      });
+      return blocks.length;
+    };
+
     const hasTitleHeader = section.type !== 'header' && section.showTitle;
     let usedSectionTopGap = false;
 
@@ -144,6 +260,11 @@ export function buildResumeSlices(
       }
 
       case 'rich-list': {
+        if (section.data.html !== undefined) {
+          pushRichHtmlBlocks(`${section.id}__rt`, section.data.html, firstContentGap);
+          break;
+        }
+
         const visibleItems = section.data.items.filter((item) => item.visible);
         visibleItems.forEach((item, idx) => {
           pushSlice(
@@ -168,6 +289,18 @@ export function buildResumeSlices(
               itemTopGap,
               false,
             );
+            return;
+          }
+
+          if (item.contentHtml !== undefined) {
+            const blocks = parseRichHtmlToBlocks(item.contentHtml);
+            pushSlice(
+              `${section.id}__exp_head_${item.id}`,
+              { kind: 'experience-head', item },
+              itemTopGap,
+              blocks.length > 0,
+            );
+            pushRichHtmlBlocks(`${section.id}__exp_rt_${item.id}`, item.contentHtml, 4);
             return;
           }
 
@@ -203,6 +336,18 @@ export function buildResumeSlices(
               itemTopGap,
               false,
             );
+            return;
+          }
+
+          if (item.contentHtml !== undefined) {
+            const blocks = parseRichHtmlToBlocks(item.contentHtml);
+            pushSlice(
+              `${section.id}__proj_head_${item.id}`,
+              { kind: 'project-head', item },
+              itemTopGap,
+              blocks.length > 0,
+            );
+            pushRichHtmlBlocks(`${section.id}__proj_rt_${item.id}`, item.contentHtml, 4);
             return;
           }
 
@@ -252,12 +397,7 @@ export function buildResumeSlices(
       }
 
       case 'custom-text': {
-        pushSlice(
-          `${section.id}__custom`,
-          { kind: 'custom-text', html: section.data.html },
-          firstContentGap,
-          false,
-        );
+        pushRichHtmlBlocks(`${section.id}__ct`, section.data.html, firstContentGap);
         break;
       }
     }

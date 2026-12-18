@@ -11,16 +11,17 @@ export function CustomTextEditor({ section }: CustomTextEditorProps) {
 
   return (
     <div className="space-y-1.5">
-      <span className="studio-muted block text-[11.5px] font-medium">
-        自由富文本内容（支持段落、加粗、链接与列表）
+      <span className="block text-[11.5px] font-medium text-muted-foreground">
+        模块内容（支持段落、无序/有序列表、加粗与链接）
       </span>
       <RichTextEditor
         value={section.data.html}
         onChange={(html) =>
           updateSectionData<'custom-text'>(section.id, () => ({ html }))
         }
+        placeholder="输入模块内容，可使用工具栏切换无序/有序列表或输入 - / 1. 快速创建列表..."
         multiline
-        minHeight={110}
+        minHeight={140}
       />
     </div>
   );

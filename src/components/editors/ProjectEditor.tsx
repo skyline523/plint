@@ -1,19 +1,46 @@
 import { useState } from 'react';
-import { Input } from 'glisse';
 import { ChevronRight, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { DragSortPopover } from '@/components/controls/DragSortPopover';
 import { RichTextEditor } from '@/components/controls/RichTextEditor';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { useResumeStore } from '@/store/useResumeStore';
 import { createId } from '@/templates';
 import type {
   ProjectItem,
+  ProjectMetaField,
   ProjectSection,
   ProjectSectionData,
+  RichListItem,
 } from '@/types/resume';
-import { BulletItemsEditor } from './BulletItemsEditor';
 
 interface ProjectEditorProps {
   section: ProjectSection;
+}
+
+/** 兼容旧版 metaFields + bullets 结构，平滑合并为统一纯富文本 HTML */
+function legacyProjectToHtml(
+  metaFields: ProjectMetaField[],
+  bullets: RichListItem[],
+): string {
+  const parts: string[] = [];
+
+  metaFields
+    .filter((m) => m.visible && (m.label.trim() || m.valueHtml.trim()))
+    .forEach((m) => {
+      const prefix = m.label.trim() ? `<strong>${m.label.trim()}：</strong>` : '';
+      parts.push(`<p>${prefix}${m.valueHtml}</p>`);
+    });
+
+  const visibleBullets = bullets.filter((b) => b.visible && b.html.trim());
+  if (visibleBullets.length > 0) {
+    parts.push(
+      `<ul>${visibleBullets.map((b) => `<li><p>${b.html}</p></li>`).join('')}</ul>`,
+    );
+  }
+
+  return parts.length > 0 ? parts.join('') : '<p></p>';
 }
 
 export function ProjectEditor({ section }: ProjectEditorProps) {
@@ -53,27 +80,13 @@ export function ProjectEditor({ section }: ProjectEditorProps) {
       dateRange: '2026年01月 - 至今',
       role: '核心开发',
       visible: true,
-      metaFields: [
-        {
-          id: createId('meta'),
-          label: '项目简介',
-          valueHtml: '简述项目背景与解决的业务痛点。',
-          visible: true,
-        },
-        {
-          id: createId('meta'),
-          label: '技术栈',
-          valueHtml: 'TypeScript、React、Node.js',
-          visible: true,
-        },
-      ],
-      bullets: [
-        {
-          id: createId('b'),
-          html: '<strong>核心难点与方案：</strong>描述架构设计与可量化成果。',
-          visible: true,
-        },
-      ],
+      metaFields: [],
+      bullets: [],
+      contentHtml: [
+        '<p><strong>项目简介：</strong>简述项目背景与解决的核心业务痛点。</p>',
+        '<p><strong>技术栈：</strong>TypeScript、React、Node.js</p>',
+        '<ul><li><p><strong>核心难点与方案：</strong>描述架构设计与可量化成果。</p></li></ul>',
+      ].join(''),
     };
     patchData((prev) => ({ items: [...prev.items, newItem] }));
     setExpandedItemId(newItem.id);
@@ -83,7 +96,7 @@ export function ProjectEditor({ section }: ProjectEditorProps) {
     <div className="space-y-2.5">
       {section.data.items.length >= 2 && (
         <div className="flex items-center justify-between px-0.5">
-          <span className="studio-muted text-[11px] font-medium">
+          <span className="text-[11px] font-medium text-muted-foreground">
             项目列表（{section.data.items.length}）
           </span>
           <DragSortPopover
@@ -104,15 +117,14 @@ export function ProjectEditor({ section }: ProjectEditorProps) {
 
       {section.data.items.map((item) => {
         const isOpen = expandedItemId === item.id;
+        const contentHtml =
+          item.contentHtml ?? legacyProjectToHtml(item.metaFields, item.bullets);
+
         return (
           <div
             key={item.id}
-            className="overflow-hidden rounded-xl border"
-            style={{
-              borderColor: 'var(--studio-border-subtle)',
-              backgroundColor: 'var(--studio-editor-bg)',
-              opacity: item.visible ? 1 : 0.55,
-            }}
+            className="overflow-hidden rounded-lg border border-border bg-muted/40"
+            style={{ opacity: item.visible ? 1 : 0.55 }}
           >
             <div
               role="button"
@@ -124,19 +136,20 @@ export function ProjectEditor({ section }: ProjectEditorProps) {
                   setExpandedItemId(isOpen ? null : item.id);
                 }
               }}
-              className="flex cursor-pointer items-center justify-between gap-1.5 px-2.5 py-2 select-none"
+              className="flex cursor-pointer items-center justify-between gap-1.5 px-2.5 py-2 select-none hover:bg-muted/80"
             >
               <div className="flex min-w-0 flex-1 items-center gap-1.5">
                 <ChevronRight
-                  className={`studio-muted h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
-                    isOpen ? 'rotate-90' : ''
-                  }`}
+                  className={cn(
+                    'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150',
+                    isOpen && 'rotate-90 text-foreground',
+                  )}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[12px] font-semibold">
+                  <div className="truncate text-[12px] font-semibold text-foreground">
                     {item.name || '未命名项目'}
                   </div>
-                  <div className="studio-muted truncate text-[10.5px]">
+                  <div className="truncate text-[10.5px] text-muted-foreground">
                     {item.role || '角色'} · {item.dateRange || '周期'}
                   </div>
                 </div>
@@ -166,7 +179,7 @@ export function ProjectEditor({ section }: ProjectEditorProps) {
                       items: prev.items.filter((i) => i.id !== item.id),
                     }))
                   }
-                  className="tiptap-tool-btn hover:text-[#ff383c]"
+                  className="tiptap-tool-btn hover:text-destructive"
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>
@@ -174,155 +187,57 @@ export function ProjectEditor({ section }: ProjectEditorProps) {
             </div>
 
             {isOpen && (
-              <div
-                className="space-y-3 border-t p-2.5"
-                style={{ borderColor: 'var(--studio-border-subtle)' }}
-              >
-                <div className="space-y-1">
-                  <label className="studio-muted block text-[11px]">
-                    项目名称
-                  </label>
-                  <Input
-                    size="sm"
-                    value={item.name}
-                    onValueChange={(name) => updateItem(item.id, { name })}
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-3 border-t border-border bg-card p-2.5">
+                <div className="grid grid-cols-[1.4fr_1fr] gap-2">
                   <div className="space-y-1">
-                    <label className="studio-muted block text-[11px]">
+                    <label className="block text-[11px] text-muted-foreground">
+                      项目名称
+                    </label>
+                    <Input
+                      value={item.name}
+                      onChange={(e) =>
+                        updateItem(item.id, { name: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-[11px] text-muted-foreground">
                       担任角色
                     </label>
                     <Input
-                      size="sm"
                       value={item.role}
-                      onValueChange={(role) => updateItem(item.id, { role })}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="studio-muted block text-[11px]">
-                      项目周期
-                    </label>
-                    <Input
-                      size="sm"
-                      value={item.dateRange}
-                      onValueChange={(dateRange) =>
-                        updateItem(item.id, { dateRange })
+                      onChange={(e) =>
+                        updateItem(item.id, { role: e.target.value })
                       }
                     />
                   </div>
                 </div>
 
-                {/* 可自定义前缀标签的元数据行（项目简介 / 技术栈等） */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="studio-muted text-[11px] font-medium">
-                      项目简介 / 技术栈行
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateItem(item.id, {
-                          metaFields: [
-                            ...item.metaFields,
-                            {
-                              id: createId('meta'),
-                              label: '自定义标签',
-                              valueHtml: '输入说明文字',
-                              visible: true,
-                            },
-                          ],
-                        })
-                      }
-                      className="flex cursor-pointer items-center gap-0.5 text-[11px] font-medium text-[#007aff] hover:underline"
-                    >
-                      <Plus className="h-3 w-3" />
-                      <span>添加字段</span>
-                    </button>
-                  </div>
-
-                  {item.metaFields.map((meta) => (
-                    <div
-                      key={meta.id}
-                      className="space-y-1.5 rounded-lg border p-2"
-                      style={{
-                        borderColor: 'var(--studio-border-subtle)',
-                        opacity: meta.visible ? 1 : 0.5,
-                      }}
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <div className="min-w-0 flex-1">
-                          <Input
-                            size="sm"
-                            value={meta.label}
-                            onValueChange={(label) =>
-                              updateItem(item.id, {
-                                metaFields: item.metaFields.map((m) =>
-                                  m.id === meta.id ? { ...m, label } : m,
-                                ),
-                              })
-                            }
-                            placeholder="标签名（如：项目简介）"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          title={meta.visible ? '隐藏此行' : '显示此行'}
-                          onClick={() =>
-                            updateItem(item.id, {
-                              metaFields: item.metaFields.map((m) =>
-                                m.id === meta.id
-                                  ? { ...m, visible: !m.visible }
-                                  : m,
-                              ),
-                            })
-                          }
-                          className="tiptap-tool-btn shrink-0"
-                        >
-                          {meta.visible ? (
-                            <Eye className="h-3 w-3" />
-                          ) : (
-                            <EyeOff className="h-3 w-3" />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          title="删除此行"
-                          onClick={() =>
-                            updateItem(item.id, {
-                              metaFields: item.metaFields.filter(
-                                (m) => m.id !== meta.id,
-                              ),
-                            })
-                          }
-                          className="tiptap-tool-btn shrink-0 hover:text-[#ff383c]"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </div>
-                      <RichTextEditor
-                        value={meta.valueHtml}
-                        onChange={(valueHtml) =>
-                          updateItem(item.id, {
-                            metaFields: item.metaFields.map((m) =>
-                              m.id === meta.id ? { ...m, valueHtml } : m,
-                            ),
-                          })
-                        }
-                        minHeight={36}
-                      />
-                    </div>
-                  ))}
+                <div className="space-y-1">
+                  <label className="block text-[11px] text-muted-foreground">
+                    项目周期
+                  </label>
+                  <DateRangePicker
+                    value={item.dateRange}
+                    onChange={(dateRange) => updateItem(item.id, { dateRange })}
+                    placeholder="选择项目起止年月"
+                  />
                 </div>
 
-                {/* 核心成果要点 */}
-                <BulletItemsEditor
-                  items={item.bullets}
-                  onChange={(bullets) => updateItem(item.id, { bullets })}
-                  heading="核心亮点与成果要点"
-                  addLabel="添加项目要点"
-                />
+                <div className="space-y-1.5">
+                  <span className="block text-[11px] font-medium text-muted-foreground">
+                    项目简介与内容（支持段落、无序/有序列表与富文本）
+                  </span>
+                  <RichTextEditor
+                    value={contentHtml}
+                    onChange={(nextHtml) =>
+                      updateItem(item.id, { contentHtml: nextHtml })
+                    }
+                    placeholder="输入项目简介、技术栈与核心亮点，可使用工具栏切换列表..."
+                    multiline
+                    minHeight={140}
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -332,8 +247,7 @@ export function ProjectEditor({ section }: ProjectEditorProps) {
       <button
         type="button"
         onClick={addItem}
-        className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed py-2 text-[12px] font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-        style={{ borderColor: 'var(--studio-border-subtle)' }}
+        className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-dashed border-border py-2 text-[12px] font-medium text-muted-foreground transition-colors hover:border-[var(--border-strong)] hover:bg-muted/60 hover:text-foreground"
       >
         <Plus className="h-3.5 w-3.5" />
         <span>添加项目经历</span>

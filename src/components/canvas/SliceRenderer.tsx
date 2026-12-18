@@ -3,11 +3,85 @@ import {
   bulletStyleToCssListType,
   textStyleToCss,
 } from '@/core/styleResolver';
-import type { GlobalThemeConfig } from '@/types/resume';
-import type { ResumeSlice } from './buildResumeSlices';
+import type { BulletStyle, GlobalThemeConfig } from '@/types/resume';
+import {
+  parseRichHtmlToBlocks,
+  type ResumeSlice,
+} from './buildResumeSlices';
 import { BulletList } from './sections/BulletList';
 import { HeaderSection } from './sections/HeaderSection';
 import { ItemHeaderRow } from './sections/ItemHeaderRow';
+
+/** 在单条完整不跨页（keepItemsTogether）模式下渲染统一富文本块，与跨页切片保持 1:1 视觉一致 */
+function RichBlocksBody({
+  html,
+  bulletStyle,
+  bodyCss,
+}: {
+  html: string;
+  bulletStyle: BulletStyle;
+  bodyCss: CSSProperties;
+}) {
+  const blocks = parseRichHtmlToBlocks(html);
+  if (blocks.length === 0) return null;
+
+  const unorderedStyle: BulletStyle =
+    bulletStyle === 'decimal' ? 'disc' : bulletStyle;
+  const isDash = unorderedStyle === 'dash';
+  const isNone = unorderedStyle === 'none';
+
+  return (
+    <div className="space-y-1">
+      {blocks.map((block, idx) => {
+        if (block.kind === 'ordered-item') {
+          return (
+            <ol
+              key={idx}
+              start={block.index}
+              className="resume-rich-list m-0"
+              style={{
+                ...bodyCss,
+                listStyleType: 'decimal',
+                paddingLeft: '16px',
+              }}
+            >
+              <li
+                className="resume-rich-html"
+                dangerouslySetInnerHTML={{ __html: block.html }}
+              />
+            </ol>
+          );
+        }
+        if (block.kind === 'unordered-item') {
+          return (
+            <ul
+              key={idx}
+              className={`resume-rich-list m-0 ${isDash ? 'resume-bullet-dash' : ''}`}
+              style={{
+                ...bodyCss,
+                listStyleType: bulletStyleToCssListType(unorderedStyle),
+                paddingLeft: isNone ? 0 : isDash ? '14px' : '16px',
+              }}
+            >
+              <li
+                className="resume-rich-html"
+                dangerouslySetInnerHTML={{ __html: block.html }}
+              />
+            </ul>
+          );
+        }
+        return (
+          <div
+            key={idx}
+            className="resume-rich-html resume-custom-prose"
+            style={bodyCss}
+            dangerouslySetInnerHTML={{ __html: block.html }}
+          />
+        );
+      })}
+    </div>
+  );
+}
 
 interface SliceRendererProps {
   slice: ResumeSlice;
@@ -62,13 +136,23 @@ export function SliceRenderer({ slice, globalTheme }: SliceRendererProps) {
     case 'bullet': {
       const bodyCss = textStyleToCss(resolvedStyle.body, font);
       const { bulletStyle } = resolvedStyle;
-      const isOrdered = bulletStyle === 'decimal';
-      const isDash = bulletStyle === 'dash';
-      const isNone = bulletStyle === 'none';
+      const isOrdered =
+        payload.forceListType === 'ordered'
+          ? true
+          : payload.forceListType === 'unordered'
+            ? false
+            : bulletStyle === 'decimal';
+      const effectiveStyle = isOrdered
+        ? 'decimal'
+        : bulletStyle === 'decimal'
+          ? 'disc'
+          : bulletStyle;
+      const isDash = effectiveStyle === 'dash';
+      const isNone = effectiveStyle === 'none';
 
       const listStyle: CSSProperties = {
         ...bodyCss,
-        listStyleType: bulletStyleToCssListType(bulletStyle),
+        listStyleType: bulletStyleToCssListType(effectiveStyle),
         paddingLeft: isNone ? 0 : isDash ? '14px' : '16px',
       };
 
@@ -161,11 +245,19 @@ export function SliceRenderer({ slice, globalTheme }: SliceRendererProps) {
               )}
             </div>
           )}
-          <BulletList
-            items={item.bullets}
-            bulletStyle={resolvedStyle.bulletStyle}
-            textStyle={bodyCss}
-          />
+          {item.contentHtml !== undefined ? (
+            <RichBlocksBody
+              html={item.contentHtml}
+              bulletStyle={resolvedStyle.bulletStyle}
+              bodyCss={bodyCss}
+            />
+          ) : (
+            <BulletList
+              items={item.bullets}
+              bulletStyle={resolvedStyle.bulletStyle}
+              textStyle={bodyCss}
+            />
+          )}
         </div>
       );
     }
@@ -223,23 +315,33 @@ export function SliceRenderer({ slice, globalTheme }: SliceRendererProps) {
               {item.role}
             </div>
           )}
-          {item.metaFields
-            .filter((meta) => meta.visible)
-            .map((meta) => (
-              <p
-                key={meta.id}
-                className="resume-rich-html mt-0 mb-1"
-                style={bodyCss}
-              >
-                {meta.label && <strong>{meta.label}：</strong>}
-                <span dangerouslySetInnerHTML={{ __html: meta.valueHtml }} />
-              </p>
-            ))}
-          <BulletList
-            items={item.bullets}
-            bulletStyle={resolvedStyle.bulletStyle}
-            textStyle={bodyCss}
-          />
+          {item.contentHtml !== undefined ? (
+            <RichBlocksBody
+              html={item.contentHtml}
+              bulletStyle={resolvedStyle.bulletStyle}
+              bodyCss={bodyCss}
+            />
+          ) : (
+            <>
+              {item.metaFields
+                .filter((meta) => meta.visible)
+                .map((meta) => (
+                  <p
+                    key={meta.id}
+                    className="resume-rich-html mt-0 mb-1"
+                    style={bodyCss}
+                  >
+                    {meta.label && <strong>{meta.label}：</strong>}
+                    <span dangerouslySetInnerHTML={{ __html: meta.valueHtml }} />
+                  </p>
+                ))}
+              <BulletList
+                items={item.bullets}
+                bulletStyle={resolvedStyle.bulletStyle}
+                textStyle={bodyCss}
+              />
+            </>
+          )}
         </div>
       );
     }

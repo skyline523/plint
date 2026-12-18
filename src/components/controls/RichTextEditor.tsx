@@ -12,6 +12,7 @@ import {
   Underline,
   Unlink,
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export interface RichTextEditorProps {
   value: string;
@@ -139,22 +140,20 @@ export function RichTextEditor({
       ref={containerRef}
       onFocusCapture={() => setIsFocused(true)}
       onBlurCapture={handleBlurCapture}
-      className="tiptap-editor-shell rounded-xl border transition-colors"
-      style={{
-        backgroundColor: 'var(--studio-editor-bg)',
-        borderColor: isFocused
-          ? 'var(--studio-focus-ring)'
-          : 'var(--studio-border-subtle)',
-      }}
+      className={cn(
+        'tiptap-editor-shell rounded-md border bg-background transition-[border-color,box-shadow] duration-150',
+        isFocused
+          ? 'border-foreground ring-2 ring-foreground/10'
+          : 'border-input hover:border-[var(--border-strong)]',
+      )}
     >
       {/* 紧凑行内富文本格式栏 */}
       {editor && (
         <div
-          className="flex flex-wrap items-center gap-0.5 border-b px-1.5 py-1 transition-opacity"
-          style={{
-            borderColor: 'var(--studio-border-subtle)',
-            opacity: isFocused ? 1 : 0.72,
-          }}
+          className={cn(
+            'flex flex-wrap items-center gap-0.5 border-b border-border bg-muted/40 px-1.5 py-1 transition-opacity',
+            isFocused ? 'opacity-100' : 'opacity-80',
+          )}
         >
           <button
             type="button"
@@ -201,10 +200,36 @@ export function RichTextEditor({
             <Strikethrough className="h-3.5 w-3.5" />
           </button>
 
-          <span
-            className="mx-0.5 h-3.5 w-px"
-            style={{ backgroundColor: 'var(--studio-border-subtle)' }}
-          />
+          <span className="mx-0.5 h-3.5 w-px bg-border" />
+
+          {multiline && (
+            <>
+              <button
+                type="button"
+                title="无序列表"
+                aria-label="无序列表"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => editor.chain().focus().toggleBulletList().run()}
+                className="tiptap-tool-btn"
+                data-active={editor.isActive('bulletList') ? 'true' : 'false'}
+              >
+                <List className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                title="有序列表"
+                aria-label="有序列表"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => editor.chain().focus().toggleOrderedList().run()}
+                className="tiptap-tool-btn"
+                data-active={editor.isActive('orderedList') ? 'true' : 'false'}
+              >
+                <ListOrdered className="h-3.5 w-3.5" />
+              </button>
+
+              <span className="mx-0.5 h-3.5 w-px bg-border" />
+            </>
+          )}
 
           <button
             type="button"
@@ -231,33 +256,6 @@ export function RichTextEditor({
             </button>
           )}
 
-          {multiline && (
-            <>
-              <button
-                type="button"
-                title="无序列表"
-                aria-label="无序列表"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => editor.chain().focus().toggleBulletList().run()}
-                className="tiptap-tool-btn"
-                data-active={editor.isActive('bulletList') ? 'true' : 'false'}
-              >
-                <List className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                title="有序列表"
-                aria-label="有序列表"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => editor.chain().focus().toggleOrderedList().run()}
-                className="tiptap-tool-btn"
-                data-active={editor.isActive('orderedList') ? 'true' : 'false'}
-              >
-                <ListOrdered className="h-3.5 w-3.5" />
-              </button>
-            </>
-          )}
-
           <button
             type="button"
             title="清除格式"
@@ -273,10 +271,7 @@ export function RichTextEditor({
 
       {/* 轻量行内链接输入条 */}
       {linkDraftOpen && (
-        <div
-          className="flex items-center gap-1.5 border-b px-2 py-1.5"
-          style={{ borderColor: 'var(--studio-border-subtle)' }}
-        >
+        <div className="flex items-center gap-1.5 border-b border-border bg-muted/30 px-2 py-1.5">
           <input
             type="url"
             value={linkUrl}
@@ -290,13 +285,12 @@ export function RichTextEditor({
               }
             }}
             placeholder="输入网址（如 https://github.com/...）"
-            className="min-w-0 flex-1 rounded-md border bg-transparent px-2 py-1 text-[11.5px] outline-none"
-            style={{ borderColor: 'var(--studio-border-subtle)' }}
+            className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1 text-[11.5px] text-foreground outline-none focus:border-foreground"
           />
           <button
             type="button"
             onClick={handleApplyLink}
-            className="cursor-pointer rounded-md bg-[#007aff] px-2 py-1 text-[11px] font-medium text-white"
+            className="cursor-pointer rounded-md bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
           >
             应用
           </button>
@@ -305,7 +299,7 @@ export function RichTextEditor({
 
       {/* 编辑主体 */}
       <div
-        className="px-2.5 py-2 text-[12px] leading-[1.55]"
+        className="px-2.5 py-2 text-[12px] leading-[1.55] text-foreground"
         style={{ minHeight: `${minHeight}px` }}
       >
         <EditorContent editor={editor} />

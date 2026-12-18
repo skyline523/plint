@@ -120,6 +120,8 @@ export interface RichListItem {
 
 export interface RichListSectionData {
   items: RichListItem[];
+  /** 统一富文本内容（存在时优先于 items 渲染与编辑，兼容旧版 JSON/IndexedDB 数据） */
+  html?: string;
 }
 
 export interface ExperienceItem {
@@ -130,6 +132,8 @@ export interface ExperienceItem {
   location?: string;
   visible: boolean;
   bullets: RichListItem[];
+  /** 统一富文本内容（优先于 bullets 渲染与编辑，兼容旧版数据） */
+  contentHtml?: string;
 }
 
 export interface ExperienceSectionData {
@@ -151,6 +155,8 @@ export interface ProjectItem {
   visible: boolean;
   metaFields: ProjectMetaField[];
   bullets: RichListItem[];
+  /** 统一富文本内容（涵盖项目简介、技术栈与成果要点，优先于 metaFields/bullets） */
+  contentHtml?: string;
 }
 
 export interface ProjectSectionData {

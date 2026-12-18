@@ -129,6 +129,7 @@ const richListSectionSchema = z.object({
   styleOverride: sectionStyleOverrideSchema.optional(),
   data: z.object({
     items: z.array(richListItemSchema),
+    html: z.string().optional(),
   }),
 });
 
@@ -149,6 +150,7 @@ const experienceSectionSchema = z.object({
         location: z.string().optional(),
         visible: z.boolean(),
         bullets: z.array(richListItemSchema),
+        contentHtml: z.string().optional(),
       }),
     ),
   }),
@@ -178,6 +180,7 @@ const projectSectionSchema = z.object({
           }),
         ),
         bullets: z.array(richListItemSchema),
+        contentHtml: z.string().optional(),
       }),
     ),
   }),

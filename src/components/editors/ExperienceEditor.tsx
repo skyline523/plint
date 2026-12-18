@@ -1,18 +1,28 @@
 import { useState } from 'react';
-import { Input } from 'glisse';
 import { ChevronRight, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { DragSortPopover } from '@/components/controls/DragSortPopover';
+import { RichTextEditor } from '@/components/controls/RichTextEditor';
+import { DateRangePicker } from '@/components/ui/date-range-picker';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { useResumeStore } from '@/store/useResumeStore';
 import { createId } from '@/templates';
 import type {
   ExperienceItem,
   ExperienceSection,
   ExperienceSectionData,
+  RichListItem,
 } from '@/types/resume';
-import { BulletItemsEditor } from './BulletItemsEditor';
 
 interface ExperienceEditorProps {
   section: ExperienceSection;
+}
+
+/** 兼容旧版分条要点数据，自动合并为无序列表富文本 HTML */
+function legacyBulletsToHtml(bullets: RichListItem[]): string {
+  const visible = bullets.filter((b) => b.visible && b.html.trim());
+  if (visible.length === 0) return '<p></p>';
+  return `<ul>${visible.map((b) => `<li><p>${b.html}</p></li>`).join('')}</ul>`;
 }
 
 export function ExperienceEditor({ section }: ExperienceEditorProps) {
@@ -52,13 +62,9 @@ export function ExperienceEditor({ section }: ExperienceEditorProps) {
       dateRange: '2025年01月 - 至今',
       role: '岗位名称',
       visible: true,
-      bullets: [
-        {
-          id: createId('b'),
-          html: '描述核心职责、主导项目与可量化业务成果。',
-          visible: true,
-        },
-      ],
+      bullets: [],
+      contentHtml:
+        '<ul><li><p>描述核心职责、主导项目与可量化业务成果。</p></li></ul>',
     };
     patchData((prev) => ({ items: [...prev.items, newItem] }));
     setExpandedItemId(newItem.id);
@@ -68,7 +74,7 @@ export function ExperienceEditor({ section }: ExperienceEditorProps) {
     <div className="space-y-2.5">
       {section.data.items.length >= 2 && (
         <div className="flex items-center justify-between px-0.5">
-          <span className="studio-muted text-[11px] font-medium">
+          <span className="text-[11px] font-medium text-muted-foreground">
             经历列表（{section.data.items.length}）
           </span>
           <DragSortPopover
@@ -89,15 +95,13 @@ export function ExperienceEditor({ section }: ExperienceEditorProps) {
 
       {section.data.items.map((item) => {
         const isOpen = expandedItemId === item.id;
+        const contentHtml = item.contentHtml ?? legacyBulletsToHtml(item.bullets);
+
         return (
           <div
             key={item.id}
-            className="overflow-hidden rounded-xl border"
-            style={{
-              borderColor: 'var(--studio-border-subtle)',
-              backgroundColor: 'var(--studio-editor-bg)',
-              opacity: item.visible ? 1 : 0.55,
-            }}
+            className="overflow-hidden rounded-lg border border-border bg-muted/40"
+            style={{ opacity: item.visible ? 1 : 0.55 }}
           >
             <div
               role="button"
@@ -109,19 +113,20 @@ export function ExperienceEditor({ section }: ExperienceEditorProps) {
                   setExpandedItemId(isOpen ? null : item.id);
                 }
               }}
-              className="flex cursor-pointer items-center justify-between gap-1.5 px-2.5 py-2 select-none"
+              className="flex cursor-pointer items-center justify-between gap-1.5 px-2.5 py-2 select-none hover:bg-muted/80"
             >
               <div className="flex min-w-0 flex-1 items-center gap-1.5">
                 <ChevronRight
-                  className={`studio-muted h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
-                    isOpen ? 'rotate-90' : ''
-                  }`}
+                  className={cn(
+                    'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150',
+                    isOpen && 'rotate-90 text-foreground',
+                  )}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[12px] font-semibold">
+                  <div className="truncate text-[12px] font-semibold text-foreground">
                     {item.organization || '未命名机构'}
                   </div>
-                  <div className="studio-muted truncate text-[10.5px]">
+                  <div className="truncate text-[10.5px] text-muted-foreground">
                     {item.role || '职位'} · {item.dateRange || '时间'}
                   </div>
                 </div>
@@ -151,7 +156,7 @@ export function ExperienceEditor({ section }: ExperienceEditorProps) {
                       items: prev.items.filter((i) => i.id !== item.id),
                     }))
                   }
-                  className="tiptap-tool-btn hover:text-[#ff383c]"
+                  className="tiptap-tool-btn hover:text-destructive"
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>
@@ -159,68 +164,72 @@ export function ExperienceEditor({ section }: ExperienceEditorProps) {
             </div>
 
             {isOpen && (
-              <div
-                className="space-y-3 border-t p-2.5"
-                style={{ borderColor: 'var(--studio-border-subtle)' }}
-              >
+              <div className="space-y-3 border-t border-border bg-card p-2.5">
                 <div className="space-y-1">
-                  <label className="studio-muted block text-[11px]">
+                  <label className="block text-[11px] text-muted-foreground">
                     公司 / 机构名称
                   </label>
                   <Input
-                    size="sm"
                     value={item.organization}
-                    onValueChange={(organization) =>
-                      updateItem(item.id, { organization })
+                    onChange={(e) =>
+                      updateItem(item.id, { organization: e.target.value })
                     }
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <label className="studio-muted block text-[11px]">
+                    <label className="block text-[11px] text-muted-foreground">
                       职位 / 角色
                     </label>
                     <Input
-                      size="sm"
                       value={item.role}
-                      onValueChange={(role) => updateItem(item.id, { role })}
+                      onChange={(e) =>
+                        updateItem(item.id, { role: e.target.value })
+                      }
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="studio-muted block text-[11px]">
-                      起止时间
+                    <label className="block text-[11px] text-muted-foreground">
+                      工作地点（可选）
                     </label>
                     <Input
-                      size="sm"
-                      value={item.dateRange}
-                      onValueChange={(dateRange) =>
-                        updateItem(item.id, { dateRange })
+                      value={item.location ?? ''}
+                      onChange={(e) =>
+                        updateItem(item.id, {
+                          location: e.target.value || undefined,
+                        })
                       }
+                      placeholder="留空则不显示"
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1">
-                  <label className="studio-muted block text-[11px]">
-                    工作地点（可选）
+                  <label className="block text-[11px] text-muted-foreground">
+                    起止时间
                   </label>
-                  <Input
-                    size="sm"
-                    value={item.location ?? ''}
-                    onValueChange={(location) =>
-                      updateItem(item.id, { location: location || undefined })
-                    }
-                    placeholder="留空则不显示"
+                  <DateRangePicker
+                    value={item.dateRange}
+                    onChange={(dateRange) => updateItem(item.id, { dateRange })}
+                    placeholder="选择入职与离职年月"
                   />
                 </div>
 
-                <BulletItemsEditor
-                  items={item.bullets}
-                  onChange={(bullets) => updateItem(item.id, { bullets })}
-                  heading="职责与成果要点"
-                  addLabel="添加经历要点"
-                />
+                <div className="space-y-1.5">
+                  <span className="block text-[11px] font-medium text-muted-foreground">
+                    工作内容与成果（支持无序/有序列表与富文本）
+                  </span>
+                  <RichTextEditor
+                    value={contentHtml}
+                    onChange={(nextHtml) =>
+                      updateItem(item.id, { contentHtml: nextHtml })
+                    }
+                    placeholder="输入工作职责与成果，可使用工具栏切换无序/有序列表..."
+                    multiline
+                    minHeight={110}
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -230,8 +239,7 @@ export function ExperienceEditor({ section }: ExperienceEditorProps) {
       <button
         type="button"
         onClick={addItem}
-        className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed py-2 text-[12px] font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/5"
-        style={{ borderColor: 'var(--studio-border-subtle)' }}
+        className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-dashed border-border py-2 text-[12px] font-medium text-muted-foreground transition-colors hover:border-[var(--border-strong)] hover:bg-muted/60 hover:text-foreground"
       >
         <Plus className="h-3.5 w-3.5" />
         <span>添加工作经历</span>
