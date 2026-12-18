@@ -1,4 +1,4 @@
-/* A4 简历纸面层：与工作台浅/深主题和玻璃效果物理隔离 */
+/* A4 简历纸面层：与工作台浅/深主题物理隔离，永远保持纯白纸面与精确排版 */
 
 /* 离屏精确高度测量层（1:1 真实 210mm 物理宽度） */
 .resume-measure-stage {
@@ -27,7 +27,7 @@
   list-style-type: none;
 }
 
-/* 单张实体 A4 纸张（每页独立 210mm × 297mm，拥有完整上下左右页边距与独立投影） */
+/* 单张实体 A4 纸张（每页独立 210mm × 297mm，拥有完整上下左右页边距与 Geist 层次阴影） */
 .resume-paper,
 .resume-paper-sheet {
   width: 210mm;
@@ -44,7 +44,7 @@
     "Inter", -apple-system, sans-serif;
 }
 
-/* 多页预览时的精致页码角标（位于纸张右下角留白区，打印自动隐藏） */
+/* 多页预览时的极简页码角标（位于纸张右下角留白区，打印自动隐藏） */
 .resume-page-corner-label {
   position: absolute;
   right: 14px;
@@ -52,11 +52,10 @@
   font-size: 10.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: rgba(15, 23, 42, 0.36);
+  color: rgba(23, 23, 23, 0.36);
   user-select: none;
   pointer-events: none;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+  font-family: var(--font-mono);
 }
 
 /* 恢复 Tailwind Preflight 重置的列表项目符号，保证简历要点圆点清晰还原 */
@@ -105,6 +104,14 @@
   text-decoration-color: rgba(17, 17, 17, 0.78);
 }
 
+.resume-rich-html p {
+  margin: 0;
+}
+
+.resume-rich-html p + p {
+  margin-top: 3px;
+}
+
 .resume-custom-prose p {
   margin: 0 0 4px 0;
 }
@@ -119,7 +126,7 @@
   padding-left: 16px;
 }
 
-/* 模块悬停与选中无位移描边 */
+/* 模块悬停与选中无位移描边（Vercel Geist Blue 克制强调） */
 .resume-section-box {
   position: relative;
   border-radius: 2px;
@@ -129,54 +136,39 @@
 }
 
 .resume-section-box:hover {
-  outline: 1.5px dashed rgba(0, 122, 255, 0.35);
+  outline: 1.5px dashed rgba(0, 112, 243, 0.36);
 }
 
 .resume-section-box[data-selected="true"] {
-  outline: 1.5px solid var(--studio-focus-ring);
+  outline: 1.5px solid #0070f3;
 }
 
-/* 选中模块右上角紧凑快捷操作胶囊（非打印态） */
+/* 选中模块右上角极简黑白快捷操作条（Vercel 风格，非打印态） */
 .resume-section-actions {
   position: absolute;
   top: -28px;
-  right: -4px;
+  right: -5px;
   z-index: 15;
   display: inline-flex;
   align-items: center;
   gap: 2px;
   padding: 2px 4px 2px 8px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.88);
-  color: #111827;
-  border: 0.5px solid rgba(15, 23, 42, 0.12);
-  box-shadow:
-    0 4px 14px rgba(15, 23, 42, 0.12),
-    0 1px 2px rgba(15, 23, 42, 0.06);
-  -webkit-backdrop-filter: blur(12px) saturate(1.6);
-  backdrop-filter: blur(12px) saturate(1.6);
-  font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
-}
-
-:root[data-theme="dark"] .resume-section-actions {
-  background: rgba(28, 32, 42, 0.88);
-  color: #f3f4f6;
-  border-color: rgba(255, 255, 255, 0.14);
-  box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.42),
-    0 1px 3px rgba(0, 0, 0, 0.28);
+  border-radius: 6px;
+  background: #171717;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  font-family: var(--font-sans);
 }
 
 .resume-section-actions-tag {
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 500;
   max-width: 110px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   margin-right: 4px;
-  opacity: 0.75;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .resume-section-actions button {
@@ -186,25 +178,25 @@
   width: 20px;
   height: 20px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: 4px;
   background: transparent;
-  color: inherit;
+  color: rgba(255, 255, 255, 0.78);
   cursor: pointer;
   padding: 0;
   transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
 }
 
 .resume-section-actions button:hover:not(:disabled) {
-  background: rgba(0, 122, 255, 0.14);
-  color: #007aff;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
 }
 
 .resume-section-actions button.danger:hover:not(:disabled) {
-  background: rgba(255, 56, 60, 0.14);
-  color: #ff383c;
+  background: rgba(229, 72, 77, 0.28);
+  color: #ff6b6e;
 }
 
 .resume-section-actions button:disabled {
-  opacity: 0.28;
+  opacity: 0.3;
   cursor: default;
 }

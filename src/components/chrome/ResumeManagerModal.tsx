@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react';
-import { Button, Input, Modal, SearchField } from 'glisse';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   Check,
   CopyPlus,
@@ -7,13 +6,28 @@ import {
   FilePlus2,
   FileUp,
   Pencil,
+  Search,
   Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
+import { GlassScrollArea } from '@/components/controls/GlassScrollArea';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import {
   exportResumeToJson,
   readAndParseResumeJson,
 } from '@/core/exportImport';
+import { cn } from '@/lib/utils';
 import { useResumeStore } from '@/store/useResumeStore';
 import { useUIStore } from '@/store/useUIStore';
 import { CLASSIC_MINIMAL_TEMPLATE_ID, getTemplateById } from '@/templates';
@@ -152,251 +166,268 @@ export function ResumeManagerModal() {
   };
 
   return (
-    <Modal
+    <Dialog
       open={isOpen}
       onOpenChange={(open) => {
         if (!open) closeModal();
       }}
-      title={`我的简历管理（${allResumes.length}）`}
-      size="sm"
-      style={
-        {
-          '--lg-modal-width': '900px',
-          '--lg-modal-height': '84vh',
-        } as CSSProperties
-      }
-      footer={
-        <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <span className="studio-muted text-[12px]">
-            所有简历均自动保存在本地浏览器，建议按投递岗位复制独立版本分别微调。
-          </span>
-          <Button size="sm" onClick={closeModal}>
-            完成
-          </Button>
-        </div>
-      }
     >
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".json,application/json"
-        className="hidden"
-        onChange={(e) => void handleImportFile(e)}
-      />
+      <DialogContent className="h-[82vh] max-w-[920px]">
+        <DialogHeader>
+          <div className="flex items-center gap-2">
+            <DialogTitle>我的简历管理</DialogTitle>
+            <Badge variant="secondary" className="font-mono tabular-nums">
+              {allResumes.length}
+            </Badge>
+          </div>
+          <DialogDescription>
+            所有简历均自动保存在本地浏览器，建议按投递岗位复制独立版本分别微调。
+          </DialogDescription>
+        </DialogHeader>
 
-      <div className="space-y-4">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          onChange={(e) => void handleImportFile(e)}
+        />
+
         {/* 顶部搜索与新建操作栏 */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="min-w-[200px] flex-1 max-w-[300px]">
-            <SearchField
-              size="sm"
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-border px-6 py-3">
+          <div className="relative min-w-[200px] max-w-[300px] flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
               value={query}
-              onValueChange={setQuery}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder="搜索简历名称或模板..."
+              className="pr-7 pl-8"
             />
+            {query && (
+              <button
+                type="button"
+                aria-label="清空搜索"
+                onClick={() => setQuery('')}
+                className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
+              variant="outline"
               size="sm"
-              icon={<FileUp className="h-3.5 w-3.5" />}
               onClick={() => fileInputRef.current?.click()}
             >
-              导入 JSON
+              <FileUp className="h-3.5 w-3.5" />
+              <span>导入 JSON</span>
             </Button>
             <Button
+              variant="outline"
               size="sm"
-              icon={<FilePlus2 className="h-3.5 w-3.5" />}
               onClick={() => handleCreate('blank')}
             >
-              新建空白简历
+              <FilePlus2 className="h-3.5 w-3.5" />
+              <span>新建空白简历</span>
             </Button>
             <Button
-              variant="filled"
+              variant="default"
               size="sm"
-              icon={<Sparkles className="h-3.5 w-3.5" />}
               onClick={() => handleCreate('reference')}
             >
-              新建参考底稿
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>新建参考底稿</span>
             </Button>
           </div>
         </div>
 
         {/* 简历卡片网格 */}
-        {filteredResumes.length === 0 ? (
-          <div
-            className="studio-muted flex flex-col items-center justify-center rounded-2xl border border-dashed py-14 text-center text-[13px]"
-            style={{ borderColor: 'var(--studio-border-subtle)' }}
-          >
-            没有找到匹配「{query}」的简历
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
-            {filteredResumes.map((doc) => {
-              const isCurrent = doc.id === activeResumeId;
-              const isRenaming = renamingId === doc.id;
-              const isConfirmingDelete = confirmDeleteId === doc.id;
-              const tplName =
-                getTemplateById(doc.templateId, customTemplates)?.name ??
-                '极简经典单栏';
-              const visibleSections = doc.sections.filter((s) => s.visible).length;
+        <GlassScrollArea
+          className="min-h-0 flex-1"
+          contentClassName="p-6"
+          topInset={6}
+          bottomInset={6}
+          rightInset={4}
+        >
+          {filteredResumes.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border py-14 text-center text-[13px] text-muted-foreground">
+              没有找到匹配「{query}」的简历
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+              {filteredResumes.map((doc) => {
+                const isCurrent = doc.id === activeResumeId;
+                const isRenaming = renamingId === doc.id;
+                const isConfirmingDelete = confirmDeleteId === doc.id;
+                const tplName =
+                  getTemplateById(doc.templateId, customTemplates)?.name ??
+                  '经典单栏';
+                const visibleSections = doc.sections.filter((s) => s.visible).length;
 
-              return (
-                <div
-                  key={doc.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => handleOpenResume(doc.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleOpenResume(doc.id);
-                    }
-                  }}
-                  className="group flex cursor-pointer flex-col rounded-2xl border p-3 text-left transition-all duration-150"
-                  style={{
-                    borderColor: isCurrent
-                      ? '#007aff'
-                      : 'var(--studio-border-subtle)',
-                    backgroundColor: isCurrent
-                      ? 'var(--studio-surface-active)'
-                      : 'var(--studio-surface-subtle)',
-                    boxShadow: isCurrent ? '0 0 0 1px #007aff' : undefined,
-                  }}
-                >
-                  {/* 真实微缩 A4 首页预览 */}
-                  <div className="relative">
-                    <MiniPaperThumbnail
-                      sections={doc.sections}
-                      theme={doc.globalTheme}
-                    />
-                    {isCurrent && (
-                      <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-[#007aff] px-2.5 py-0.5 text-[10.5px] font-semibold text-white shadow-sm">
-                        <Check className="h-3 w-3" />
-                        当前编辑
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 标题与元信息 */}
+                return (
                   <div
-                    className="mt-2.5 space-y-1"
-                    onClick={(e) => {
-                      if (isRenaming) e.stopPropagation();
+                    key={doc.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleOpenResume(doc.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleOpenResume(doc.id);
+                      }
                     }}
-                  >
-                    {isRenaming ? (
-                      <Input
-                        size="sm"
-                        autoFocus
-                        value={renameDraft}
-                        onValueChange={setRenameDraft}
-                        onBlur={() => commitRename(doc.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') commitRename(doc.id);
-                          if (e.key === 'Escape') setRenamingId(null);
-                        }}
-                        aria-label="重命名简历"
-                      />
-                    ) : (
-                      <div className="truncate text-[13px] font-semibold">
-                        {doc.name}
-                      </div>
+                    className={cn(
+                      'group flex cursor-pointer flex-col rounded-lg border bg-card p-3 text-left transition-all duration-150',
+                      isCurrent
+                        ? 'border-foreground ring-1 ring-foreground'
+                        : 'border-border hover:border-[var(--border-strong)]',
                     )}
+                  >
+                    {/* 真实微缩 A4 首页预览 */}
+                    <div className="relative">
+                      <MiniPaperThumbnail
+                        sections={doc.sections}
+                        theme={doc.globalTheme}
+                      />
+                      {isCurrent && (
+                        <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-0.5 text-[10.5px] font-medium text-background shadow-xs">
+                          <Check className="h-3 w-3" />
+                          当前编辑
+                        </span>
+                      )}
+                    </div>
 
-                    <div className="studio-muted flex items-center justify-between text-[11px]">
-                      <span className="truncate">{tplName}</span>
-                      <span className="shrink-0 tabular-nums">
-                        {visibleSections} 模块 · {formatUpdatedAt(doc.updatedAt)}
-                      </span>
+                    {/* 标题与元信息 */}
+                    <div
+                      className="mt-2.5 space-y-1"
+                      onClick={(e) => {
+                        if (isRenaming) e.stopPropagation();
+                      }}
+                    >
+                      {isRenaming ? (
+                        <Input
+                          autoFocus
+                          value={renameDraft}
+                          onChange={(e) => setRenameDraft(e.target.value)}
+                          onBlur={() => commitRename(doc.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') commitRename(doc.id);
+                            if (e.key === 'Escape') setRenamingId(null);
+                          }}
+                          aria-label="重命名简历"
+                          className="h-7"
+                        />
+                      ) : (
+                        <div className="truncate text-[13px] font-semibold text-foreground">
+                          {doc.name}
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                        <span className="truncate">{tplName}</span>
+                        <span className="shrink-0 font-mono tabular-nums">
+                          {visibleSections} 模块 · {formatUpdatedAt(doc.updatedAt)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* 底部单卡操作栏 */}
+                    <div
+                      className="mt-2.5 flex items-center justify-between border-t border-border pt-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {isConfirmingDelete ? (
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <span className="text-[11.5px] font-medium text-destructive">
+                            确认删除此简历？
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="outline"
+                              size="xs"
+                              onClick={() => setConfirmDeleteId(null)}
+                            >
+                              取消
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              size="xs"
+                              onClick={() => handleDelete(doc.id, doc.name)}
+                            >
+                              删除
+                            </Button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-0.5">
+                            <button
+                              type="button"
+                              title="重命名"
+                              aria-label={`重命名 ${doc.name}`}
+                              onClick={() => startRename(doc.id, doc.name)}
+                              className="outline-icon-btn"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              title="复制为新岗位版本"
+                              aria-label={`复制 ${doc.name}`}
+                              onClick={() => handleDuplicate(doc.id)}
+                              className="outline-icon-btn"
+                            >
+                              <CopyPlus className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              title="导出此简历 JSON"
+                              aria-label={`导出 ${doc.name} JSON`}
+                              onClick={() => {
+                                const file = exportResumeToJson(doc);
+                                showToast(`已导出 ${file}`, 'success');
+                              }}
+                              className="outline-icon-btn"
+                            >
+                              <FileDown className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            title={
+                              allResumes.length <= 1
+                                ? '至少保留一份简历'
+                                : '删除此简历'
+                            }
+                            aria-label={`删除 ${doc.name}`}
+                            disabled={allResumes.length <= 1}
+                            onClick={() => setConfirmDeleteId(doc.id)}
+                            className="outline-icon-btn outline-icon-btn-danger disabled:cursor-default disabled:opacity-25"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
+                );
+              })}
+            </div>
+          )}
+        </GlassScrollArea>
 
-                  {/* 底部单卡操作栏 */}
-                  <div
-                    className="mt-2.5 flex items-center justify-between border-t pt-2"
-                    style={{ borderColor: 'var(--studio-border-subtle)' }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {isConfirmingDelete ? (
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="text-[11.5px] font-medium text-[#ff383c]">
-                          确认删除此简历？
-                        </span>
-                        <div className="flex items-center gap-1">
-                          <Button
-                            size="sm"
-                            onClick={() => setConfirmDeleteId(null)}
-                          >
-                            取消
-                          </Button>
-                          <Button
-                            size="sm"
-                            destructive
-                            onClick={() => handleDelete(doc.id, doc.name)}
-                          >
-                            删除
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="flex items-center gap-0.5">
-                          <button
-                            type="button"
-                            title="重命名"
-                            aria-label={`重命名 ${doc.name}`}
-                            onClick={() => startRename(doc.id, doc.name)}
-                            className="outline-icon-btn"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            title="复制为新岗位版本"
-                            aria-label={`复制 ${doc.name}`}
-                            onClick={() => handleDuplicate(doc.id)}
-                            className="outline-icon-btn"
-                          >
-                            <CopyPlus className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            title="导出此简历 JSON"
-                            aria-label={`导出 ${doc.name} JSON`}
-                            onClick={() => {
-                              const file = exportResumeToJson(doc);
-                              showToast(`已导出 ${file}`, 'success');
-                            }}
-                            className="outline-icon-btn"
-                          >
-                            <FileDown className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          title={
-                            allResumes.length <= 1
-                              ? '至少保留一份简历'
-                              : '删除此简历'
-                          }
-                          aria-label={`删除 ${doc.name}`}
-                          disabled={allResumes.length <= 1}
-                          onClick={() => setConfirmDeleteId(doc.id)}
-                          className="outline-icon-btn outline-icon-btn-danger disabled:cursor-default disabled:opacity-25"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </Modal>
+        <DialogFooter>
+          <span className="font-mono text-[11.5px] text-muted-foreground">
+            IndexedDB 本地持久化已启用
+          </span>
+          <Button variant="outline" size="sm" onClick={closeModal}>
+            完成
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

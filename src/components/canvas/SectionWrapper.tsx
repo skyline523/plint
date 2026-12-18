@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { ContextMenu, type MenuEntry } from 'glisse';
 import {
   ArrowDown,
   ArrowUp,
@@ -9,6 +8,13 @@ import {
   RotateCcw,
   Trash2,
 } from 'lucide-react';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
 import { hasSectionOverride } from '@/core/styleResolver';
 import { useResumeStore } from '@/store/useResumeStore';
 import type { ResumeSection } from '@/types/resume';
@@ -47,126 +53,139 @@ export function SectionWrapper({
   const canMoveDown = sectionIndex < totalSections - 1;
   const canSyncToAll = customized && section.type !== 'header';
 
-  const contextMenuItems: MenuEntry[] = [
-    {
-      label: '上移模块',
-      icon: <ArrowUp className="h-3.5 w-3.5" />,
-      disabled: !canMoveUp,
-      onSelect: () => reorderSections(sectionIndex, sectionIndex - 1),
-    },
-    {
-      label: '下移模块',
-      icon: <ArrowDown className="h-3.5 w-3.5" />,
-      disabled: !canMoveDown,
-      onSelect: () => reorderSections(sectionIndex, sectionIndex + 1),
-    },
-    {
-      label: '复制模块',
-      icon: <Copy className="h-3.5 w-3.5" />,
-      onSelect: () => {
-        const newId = duplicateSection(section.id);
-        if (newId) onSelect(newId);
-      },
-    },
-    {
-      label: '隐藏模块',
-      icon: <EyeOff className="h-3.5 w-3.5" />,
-      onSelect: () => toggleSectionVisibility(section.id),
-    },
-    'separator',
-    {
-      label: '恢复全局默认样式',
-      icon: <RotateCcw className="h-3.5 w-3.5" />,
-      disabled: !customized,
-      onSelect: () => resetSectionStyle(section.id),
-    },
-    {
-      label: '将当前样式同步到全部模块',
-      icon: <Layers className="h-3.5 w-3.5" />,
-      disabled: !canSyncToAll,
-      onSelect: () => syncSectionStyleToAll(section.id),
-    },
-    'separator',
-    {
-      label: '删除模块',
-      icon: <Trash2 className="h-3.5 w-3.5" />,
-      destructive: true,
-      onSelect: () => removeSection(section.id),
-    },
-  ];
-
   return (
-    <ContextMenu items={contextMenuItems} aria-label={`${section.title} 模块菜单`}>
-      <section
-        className="resume-section-box cursor-pointer"
-        data-selected={isSelected}
-        data-section-id={section.id}
-        style={{
-          marginTop: marginTopPx > 0 ? `${marginTopPx}px` : undefined,
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect(section.id);
-        }}
-      >
-        {/* 选中态右上角悬浮快捷操作条（打印自动隐藏，不影响纸面排版） */}
-        {isSelected && showQuickActions && (
-          <div
-            className="studio-chrome resume-section-actions"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <span className="resume-section-actions-tag">{section.title}</span>
-            <button
-              type="button"
-              title="上移模块"
-              aria-label="上移模块"
-              disabled={!canMoveUp}
-              onClick={() => reorderSections(sectionIndex, sectionIndex - 1)}
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <section
+          className="resume-section-box cursor-pointer"
+          data-selected={isSelected}
+          data-section-id={section.id}
+          style={{
+            marginTop: marginTopPx > 0 ? `${marginTopPx}px` : undefined,
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect(section.id);
+          }}
+        >
+          {/* 选中态右上角极简黑白快捷操作条（打印自动隐藏，不影响纸面排版） */}
+          {isSelected && showQuickActions && (
+            <div
+              className="studio-chrome resume-section-actions"
+              onClick={(e) => e.stopPropagation()}
             >
-              <ArrowUp className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
-              title="下移模块"
-              aria-label="下移模块"
-              disabled={!canMoveDown}
-              onClick={() => reorderSections(sectionIndex, sectionIndex + 1)}
-            >
-              <ArrowDown className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
-              title="复制模块"
-              aria-label="复制模块"
-              onClick={() => {
-                const newId = duplicateSection(section.id);
-                if (newId) onSelect(newId);
-              }}
-            >
-              <Copy className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
-              title="隐藏模块"
-              aria-label="隐藏模块"
-              onClick={() => toggleSectionVisibility(section.id)}
-            >
-              <EyeOff className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
-              title="删除模块"
-              aria-label="删除模块"
-              className="danger"
-              onClick={() => removeSection(section.id)}
-            >
-              <Trash2 className="h-3 w-3" />
-            </button>
-          </div>
-        )}
+              <span className="resume-section-actions-tag">{section.title}</span>
+              <button
+                type="button"
+                title="上移模块"
+                aria-label="上移模块"
+                disabled={!canMoveUp}
+                onClick={() => reorderSections(sectionIndex, sectionIndex - 1)}
+              >
+                <ArrowUp className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                title="下移模块"
+                aria-label="下移模块"
+                disabled={!canMoveDown}
+                onClick={() => reorderSections(sectionIndex, sectionIndex + 1)}
+              >
+                <ArrowDown className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                title="复制模块"
+                aria-label="复制模块"
+                onClick={() => {
+                  const newId = duplicateSection(section.id);
+                  if (newId) onSelect(newId);
+                }}
+              >
+                <Copy className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                title="隐藏模块"
+                aria-label="隐藏模块"
+                onClick={() => toggleSectionVisibility(section.id)}
+              >
+                <EyeOff className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                title="删除模块"
+                aria-label="删除模块"
+                className="danger"
+                onClick={() => removeSection(section.id)}
+              >
+                <Trash2 className="h-3 w-3" />
+              </button>
+            </div>
+          )}
 
-        {children}
-      </section>
+          {children}
+        </section>
+      </ContextMenuTrigger>
+
+      <ContextMenuContent aria-label={`${section.title} 模块菜单`}>
+        <ContextMenuItem
+          disabled={!canMoveUp}
+          onSelect={() => reorderSections(sectionIndex, sectionIndex - 1)}
+        >
+          <ArrowUp />
+          <span>上移模块</span>
+        </ContextMenuItem>
+        <ContextMenuItem
+          disabled={!canMoveDown}
+          onSelect={() => reorderSections(sectionIndex, sectionIndex + 1)}
+        >
+          <ArrowDown />
+          <span>下移模块</span>
+        </ContextMenuItem>
+        <ContextMenuItem
+          onSelect={() => {
+            const newId = duplicateSection(section.id);
+            if (newId) onSelect(newId);
+          }}
+        >
+          <Copy />
+          <span>复制模块</span>
+        </ContextMenuItem>
+        <ContextMenuItem
+          onSelect={() => toggleSectionVisibility(section.id)}
+        >
+          <EyeOff />
+          <span>隐藏模块</span>
+        </ContextMenuItem>
+
+        <ContextMenuSeparator />
+
+        <ContextMenuItem
+          disabled={!customized}
+          onSelect={() => resetSectionStyle(section.id)}
+        >
+          <RotateCcw />
+          <span>恢复全局默认样式</span>
+        </ContextMenuItem>
+        <ContextMenuItem
+          disabled={!canSyncToAll}
+          onSelect={() => syncSectionStyleToAll(section.id)}
+        >
+          <Layers />
+          <span>将当前样式同步到全部模块</span>
+        </ContextMenuItem>
+
+        <ContextMenuSeparator />
+
+        <ContextMenuItem
+          destructive
+          onSelect={() => removeSection(section.id)}
+        >
+          <Trash2 />
+          <span>删除模块</span>
+        </ContextMenuItem>
+      </ContextMenuContent>
     </ContextMenu>
   );
 }

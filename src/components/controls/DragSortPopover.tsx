@@ -16,8 +16,14 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Button, Glass } from 'glisse';
 import { ArrowUpDown, Ban, GripVertical } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 
 export interface SortablePopoverItem {
   id: string;
@@ -59,22 +65,20 @@ function SortableRow({ item, index }: SortableRowProps) {
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
-        backgroundColor: isDragging
-          ? 'transparent'
-          : 'var(--studio-surface-subtle)',
-        borderColor: isDragging
-          ? 'var(--studio-focus-ring)'
-          : 'var(--studio-border-subtle)',
-        borderStyle: isDragging ? 'dashed' : 'solid',
-        opacity: isDragging ? 0.32 : item.dimmed ? 0.52 : 1,
+        opacity: isDragging ? 0.35 : item.dimmed ? 0.5 : 1,
       }}
-      className="flex cursor-grab items-center gap-2 rounded-xl border px-2.5 py-2 select-none active:cursor-grabbing"
+      className={cn(
+        'flex cursor-grab items-center gap-2 rounded-md border px-2.5 py-1.5 select-none active:cursor-grabbing',
+        isDragging
+          ? 'border-dashed border-foreground/50 bg-transparent'
+          : 'border-border bg-muted/50 hover:border-[var(--border-strong)] hover:bg-muted',
+      )}
     >
-      <GripVertical className="studio-muted h-3.5 w-3.5 shrink-0" />
-      <span className="min-w-0 flex-1 truncate text-[12px] font-medium">
+      <GripVertical className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-foreground">
         {item.label}
       </span>
-      <span className="studio-muted tabular-nums text-[10.5px]">
+      <span className="font-mono text-[10.5px] tabular-nums text-muted-foreground">
         {index + 1}
       </span>
     </div>
@@ -82,10 +86,10 @@ function SortableRow({ item, index }: SortableRowProps) {
 }
 
 /**
- * 通用 Liquid Glass 拖拽排序下拉框：
- * - 独立顶层遮罩拦截外部点击：点击任意空白/其他控件仅关闭菜单，不穿透触发底层事件
+ * 通用 Vercel Geist 拖拽排序下拉框：
+ * - 独立顶层遮罩拦截外部点击，不穿透触发底层事件
  * - 使用 DragOverlay 在顶层渲染跟随拖拽项，拖出容器绝不被 overflow 遮挡
- * - 拖出下拉列表区域时鼠标强制变为 not-allowed 禁止样式并高亮取消提示，松手自动取消排序
+ * - 拖出下拉列表区域时鼠标变为 not-allowed 并高亮取消提示，松手自动取消排序
  */
 export function DragSortPopover({
   items,
@@ -122,12 +126,12 @@ export function DragSortPopover({
       12,
       Math.min(window.innerWidth - popoverWidth - 12, rect.right - popoverWidth),
     );
-    const estimatedHeight = Math.min(360, items.length * 42 + 64);
+    const estimatedHeight = Math.min(360, items.length * 40 + 64);
     const spaceBelow = window.innerHeight - rect.bottom - 12;
     const top =
       spaceBelow >= estimatedHeight || spaceBelow >= 160
-        ? rect.bottom + 8
-        : Math.max(12, rect.top - estimatedHeight - 8);
+        ? rect.bottom + 6
+        : Math.max(12, rect.top - estimatedHeight - 6);
     setAnchorPos({ top, left });
   };
 
@@ -227,15 +231,21 @@ export function DragSortPopover({
   return (
     <div ref={triggerWrapRef} className="relative inline-flex">
       {triggerVariant === 'glass' ? (
-        <Button
-          size="sm"
-          disabled={isDisabled}
-          aria-label={triggerAriaLabel}
-          aria-expanded={open}
-          title={title}
-          icon={<ArrowUpDown className="h-3.5 w-3.5" />}
-          onClick={handleToggle}
-        />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant={open ? 'secondary' : 'outline'}
+              size="icon-sm"
+              disabled={isDisabled}
+              aria-label={triggerAriaLabel}
+              aria-expanded={open}
+              onClick={handleToggle}
+            >
+              <ArrowUpDown className="h-3.5 w-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{title}</TooltipContent>
+        </Tooltip>
       ) : (
         <button
           type="button"
@@ -244,13 +254,12 @@ export function DragSortPopover({
           aria-expanded={open}
           title={title}
           onClick={handleToggle}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors disabled:cursor-default disabled:opacity-35"
-          style={{
-            color: open ? '#007aff' : 'var(--lg-muted)',
-            backgroundColor: open
-              ? 'var(--studio-surface-active)'
-              : 'var(--studio-surface-subtle)',
-          }}
+          className={cn(
+            'inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-35',
+            open
+              ? 'border-foreground bg-accent text-foreground'
+              : 'border-border bg-background text-muted-foreground hover:border-[var(--border-strong)] hover:text-foreground',
+          )}
         >
           <ArrowUpDown className="h-3 w-3" />
           <span>{triggerLabel ?? '排序'}</span>
@@ -261,7 +270,6 @@ export function DragSortPopover({
         anchorPos &&
         createPortal(
           <>
-            {/* 独立顶层拦截层：点击外部仅关闭菜单，彻底阻断事件穿透到底层元素 */}
             <div
               className="studio-chrome fixed inset-0 z-40 bg-transparent"
               onPointerDown={(e) => {
@@ -294,17 +302,16 @@ export function DragSortPopover({
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
             >
-              <Glass
-                variant="regular"
-                className="studio-glass-panel rounded-2xl p-3"
-              >
+              <div className="rounded-lg border border-border bg-popover p-3 text-popover-foreground shadow-geist-md">
                 <div className="mb-2 flex items-center justify-between px-0.5">
-                  <span className="text-[12px] font-semibold">{title}</span>
+                  <span className="text-[12px] font-semibold text-foreground">
+                    {title}
+                  </span>
                   <span
-                    className="text-[10.5px] font-medium transition-colors"
-                    style={{
-                      color: isOutOfBounds ? '#ff383c' : 'var(--lg-muted)',
-                    }}
+                    className={cn(
+                      'text-[10.5px] font-medium transition-colors',
+                      isOutOfBounds ? 'text-destructive' : 'text-muted-foreground',
+                    )}
                   >
                     {isOutOfBounds ? '超出范围，松手取消' : '拖拽调整顺序'}
                   </span>
@@ -319,12 +326,10 @@ export function DragSortPopover({
                 >
                   <div
                     ref={listBoundsRef}
-                    className="max-h-[300px] space-y-1.5 overflow-y-auto overflow-x-hidden rounded-xl p-1 transition-colors"
-                    style={{
-                      backgroundColor: isOutOfBounds
-                        ? 'rgba(255, 56, 60, 0.06)'
-                        : 'transparent',
-                    }}
+                    className={cn(
+                      'max-h-[300px] space-y-1.5 overflow-x-hidden overflow-y-auto rounded-md p-1 transition-colors',
+                      isOutOfBounds && 'bg-destructive/5',
+                    )}
                   >
                     <SortableContext
                       items={items.map((i) => i.id)}
@@ -336,37 +341,27 @@ export function DragSortPopover({
                     </SortableContext>
                   </div>
 
-                  {/* 顶层 DragOverlay 必须直接 Portal 到 document.body，避开 Glass 的 backdrop-filter 包含块偏移 */}
                   {createPortal(
                     <DragOverlay dropAnimation={null} zIndex={60}>
                       {activeItem ? (
                         <div
-                          className="studio-glass-panel flex items-center gap-2 rounded-xl border px-2.5 py-2 select-none"
-                          style={{
-                            width: `${popoverWidth - 32}px`,
-                            backgroundColor: isOutOfBounds
-                              ? 'color-mix(in srgb, var(--lg-destructive) 16%, var(--lg-surface))'
-                              : 'var(--lg-surface)',
-                            color: isOutOfBounds
-                              ? 'var(--lg-destructive)'
-                              : 'var(--lg-foreground)',
-                            borderColor: isOutOfBounds
-                              ? 'var(--lg-destructive)'
-                              : 'var(--studio-focus-ring)',
-                            backdropFilter: 'blur(14px) saturate(1.6)',
-                            WebkitBackdropFilter: 'blur(14px) saturate(1.6)',
-                            opacity: isOutOfBounds ? 0.92 : 1,
-                          }}
+                          style={{ width: `${popoverWidth - 32}px` }}
+                          className={cn(
+                            'flex items-center gap-2 rounded-md border px-2.5 py-1.5 shadow-geist-md select-none',
+                            isOutOfBounds
+                              ? 'border-destructive bg-background text-destructive'
+                              : 'border-foreground bg-background text-foreground',
+                          )}
                         >
                           {isOutOfBounds ? (
-                            <Ban className="h-3.5 w-3.5 shrink-0 text-[#ff383c]" />
+                            <Ban className="h-3.5 w-3.5 shrink-0 text-destructive" />
                           ) : (
-                            <GripVertical className="studio-muted h-3.5 w-3.5 shrink-0" />
+                            <GripVertical className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                           )}
                           <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">
                             {activeItem.label}
                           </span>
-                          <span className="tabular-nums text-[10.5px] opacity-75">
+                          <span className="font-mono text-[10.5px] tabular-nums opacity-75">
                             {isOutOfBounds ? '取消' : activeIndex + 1}
                           </span>
                         </div>
@@ -375,7 +370,7 @@ export function DragSortPopover({
                     document.body,
                   )}
                 </DndContext>
-              </Glass>
+              </div>
             </div>
           </>,
           document.body,

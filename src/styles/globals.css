@@ -1,67 +1,121 @@
 @import "tailwindcss";
-@import "glisse/styles.css";
 
-/* ==================== 浅色工作室主题（与 Glisse data-theme="light" 同步） ==================== */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+/* ==================== Vercel Geist 浅色主题（官网 & 产品文档高亮白） ==================== */
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
-  --studio-bg-base: #d8e1ec;
-  --studio-bg-mesh:
-    radial-gradient(62% 56% at 14% 12%, rgba(147, 197, 253, 0.55) 0%, transparent 62%),
-    radial-gradient(54% 50% at 86% 16%, rgba(253, 224, 192, 0.52) 0%, transparent 60%),
-    radial-gradient(58% 58% at 78% 88%, rgba(196, 181, 253, 0.42) 0%, transparent 64%),
-    radial-gradient(50% 48% at 18% 84%, rgba(167, 243, 208, 0.34) 0%, transparent 60%),
-    linear-gradient(150deg, #dde6f2 0%, #e7edf5 48%, #dbe3ef 100%);
-  --studio-dot-color: rgba(15, 23, 42, 0.085);
-  --studio-text: rgba(15, 23, 42, 0.9);
-  --studio-text-muted: rgba(51, 65, 85, 0.68);
-  --studio-surface-subtle: rgba(15, 23, 42, 0.055);
-  --studio-surface-hover: rgba(15, 23, 42, 0.085);
-  --studio-surface-active: rgba(0, 122, 255, 0.14);
-  --studio-editor-bg: rgba(255, 255, 255, 0.62);
-  --studio-border-subtle: rgba(15, 23, 42, 0.09);
-  --studio-focus-ring: rgba(0, 122, 255, 0.55);
-  --studio-glass-elevation:
-    0 12px 32px rgba(15, 23, 42, 0.09),
-    0 2px 8px rgba(15, 23, 42, 0.04);
-  --studio-pill-elevation:
-    0 10px 30px rgba(15, 23, 42, 0.14),
-    0 1px 4px rgba(15, 23, 42, 0.08),
-    inset 0 0 0 0.5px rgba(15, 23, 42, 0.1);
+  --background: #ffffff;
+  --foreground: #171717;
+  --canvas: #fafafa;
+  --canvas-dot: rgba(0, 0, 0, 0.085);
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #171717;
+  --muted: #fafafa;
+  --muted-foreground: #666666;
+  --accent: #f2f2f2;
+  --accent-foreground: #171717;
+  --destructive: #e5484d;
+  --destructive-foreground: #ffffff;
+  --border: #e5e5e5;
+  --border-strong: #cccccc;
+  --input: #e0e0e0;
+  --ring: #0070f3;
+  --geist-blue: #0070f3;
+
+  --shadow-geist-border: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --shadow-geist-sm:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-geist-md:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 8px 28px rgba(0, 0, 0, 0.07),
+    0 2px 6px rgba(0, 0, 0, 0.04);
   --paper-shadow:
-    0 18px 48px rgba(15, 23, 42, 0.13),
-    0 2px 8px rgba(15, 23, 42, 0.06);
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 4px 16px rgba(0, 0, 0, 0.04),
+    0 12px 32px rgba(0, 0, 0, 0.03);
 }
 
-/* ==================== 深色工作室主题（与 Glisse data-theme="dark" 同步） ==================== */
-:root[data-theme="dark"] {
+/* ==================== Vercel Geist 深色主题（纯黑黑曜石 + 反色主按钮） ==================== */
+:root[data-theme="dark"],
+.dark {
   color-scheme: dark;
-  --studio-bg-base: #0d111a;
-  --studio-bg-mesh:
-    radial-gradient(56% 52% at 16% 14%, rgba(56, 189, 248, 0.22) 0%, transparent 60%),
-    radial-gradient(52% 48% at 86% 18%, rgba(139, 92, 246, 0.22) 0%, transparent 60%),
-    radial-gradient(56% 54% at 76% 86%, rgba(45, 212, 191, 0.16) 0%, transparent 62%),
-    radial-gradient(48% 48% at 18% 82%, rgba(99, 102, 241, 0.18) 0%, transparent 60%),
-    linear-gradient(155deg, #0b0f18 0%, #111827 52%, #0d1320 100%);
-  --studio-dot-color: rgba(248, 250, 252, 0.075);
-  --studio-text: rgba(248, 250, 252, 0.94);
-  --studio-text-muted: rgba(203, 213, 225, 0.65);
-  --studio-surface-subtle: rgba(255, 255, 255, 0.065);
-  --studio-surface-hover: rgba(255, 255, 255, 0.11);
-  --studio-surface-active: rgba(10, 132, 255, 0.28);
-  --studio-editor-bg: rgba(255, 255, 255, 0.05);
-  --studio-border-subtle: rgba(255, 255, 255, 0.1);
-  --studio-focus-ring: rgba(10, 132, 255, 0.72);
-  --studio-glass-elevation:
-    0 18px 44px rgba(0, 0, 0, 0.42),
-    0 2px 10px rgba(0, 0, 0, 0.24);
-  --studio-pill-elevation:
-    0 16px 40px rgba(0, 0, 0, 0.48),
-    0 2px 8px rgba(0, 0, 0, 0.28),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+  --background: #000000;
+  --foreground: #ededed;
+  --canvas: #0a0a0a;
+  --canvas-dot: rgba(255, 255, 255, 0.09);
+  --card: #0a0a0a;
+  --card-foreground: #ededed;
+  --popover: #0a0a0a;
+  --popover-foreground: #ededed;
+  --primary: #ededed;
+  --primary-foreground: #0a0a0a;
+  --secondary: #161616;
+  --secondary-foreground: #ededed;
+  --muted: #111111;
+  --muted-foreground: #888888;
+  --accent: #1f1f1f;
+  --accent-foreground: #ededed;
+  --destructive: #ff4d4f;
+  --destructive-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.18);
+  --border-strong: rgba(255, 255, 255, 0.3);
+  --input: rgba(255, 255, 255, 0.2);
+  --ring: #3291ff;
+  --geist-blue: #3291ff;
+
+  --shadow-geist-border: 0 0 0 1px rgba(255, 255, 255, 0.18);
+  --shadow-geist-sm:
+    0 0 0 1px rgba(255, 255, 255, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.55);
+  --shadow-geist-md:
+    0 0 0 1px rgba(255, 255, 255, 0.2),
+    0 16px 40px rgba(0, 0, 0, 0.78);
   --paper-shadow:
-    0 26px 68px rgba(0, 0, 0, 0.56),
-    0 4px 14px rgba(0, 0, 0, 0.34);
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 20px 52px rgba(0, 0, 0, 0.7);
+}
+
+@theme inline {
+  --font-sans:
+    "Geist Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
+    "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:
+    "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --shadow-geist-border: var(--shadow-geist-border);
+  --shadow-geist-sm: var(--shadow-geist-sm);
+  --shadow-geist-md: var(--shadow-geist-md);
 }
 
 html,
@@ -74,66 +128,25 @@ body,
 }
 
 body {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Inter",
-    "Microsoft YaHei", sans-serif;
-  background-color: var(--studio-bg-base);
-  background-image:
-    radial-gradient(var(--studio-dot-color) 1px, transparent 1px),
-    var(--studio-bg-mesh);
-  background-size: 22px 22px, 100% 100%;
-  background-attachment: fixed;
-  color: var(--studio-text);
+  font-family: var(--font-sans);
+  background-color: var(--background);
+  color: var(--foreground);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background-color 260ms ease, color 220ms ease;
 }
 
-/* 玻璃容器内文字统一绑定 Glisse 原生前景色，杜绝深浅错配 */
-.studio-glass-panel {
-  color: var(--lg-foreground);
-  box-shadow: var(--studio-glass-elevation);
-}
-
-/* 左侧操作栏内 Glisse Input / Select 适配父容器宽度 */
-.studio-glass-panel .lg-input {
-  width: 100%;
-  max-width: none;
-}
-
-.studio-glass-panel .lg-select {
-  max-width: 100%;
-}
-
-.studio-glass-panel .lg-select select {
-  width: 100%;
-  font-size: 12px;
-}
-
-.studio-glass-pill {
-  color: var(--lg-foreground);
-  box-shadow: var(--studio-pill-elevation);
-}
-
-.studio-muted {
-  color: var(--lg-muted);
-}
-
-/* 顶部悬浮栏柔和可读性过渡，防止标题在滚过的纯白纸面上撞色 */
-.studio-topbar-scrim {
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--studio-bg-base) 76%, transparent) 0%,
-    color-mix(in srgb, var(--studio-bg-base) 26%, transparent) 68%,
-    transparent 100%
-  );
+/* 右侧 A4 画布舞台：Vercel 标志性纯净微点阵背景 */
+.geist-canvas-bg {
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* ==================== Liquid Glass 自动隐藏悬浮滚动条 ==================== */
+/* ==================== 极简自动隐藏滚动条（Vercel Docs 质感） ==================== */
 .glass-scroll-viewport {
   scrollbar-width: none;
   -ms-overflow-style: none;
@@ -148,13 +161,13 @@ body {
 .glass-scrollbar-track {
   position: absolute;
   z-index: 20;
-  width: 11px;
+  width: 10px;
   display: flex;
   justify-content: flex-end;
-  padding: 0 1px;
+  padding: 0 2px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 220ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  transition: opacity 180ms ease;
 }
 
 .glass-scrollbar-track[data-visible="true"] {
@@ -163,67 +176,37 @@ body {
 }
 
 .glass-scrollbar-thumb {
-  width: 5px;
+  width: 4px;
   border-radius: 9999px;
   cursor: pointer;
   touch-action: none;
   will-change: transform, height, width;
-  -webkit-backdrop-filter: blur(8px) saturate(1.7);
-  backdrop-filter: blur(8px) saturate(1.7);
+  background-color: rgba(0, 0, 0, 0.18);
   transition:
-    width 160ms cubic-bezier(0.25, 0.1, 0.25, 1),
-    background-color 160ms ease,
-    box-shadow 160ms ease;
+    width 140ms ease,
+    background-color 140ms ease;
 }
 
-:root[data-theme="light"] .glass-scrollbar-thumb,
-:root:not([data-theme="dark"]) .glass-scrollbar-thumb {
-  background-color: rgba(15, 23, 42, 0.22);
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 255, 255, 0.08) 55%,
-    rgba(15, 23, 42, 0.08) 100%
-  );
-  box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.72),
-    0 1px 4px rgba(15, 23, 42, 0.16);
+.glass-scrollbar-track:hover .glass-scrollbar-thumb,
+.glass-scrollbar-track[data-dragging="true"] .glass-scrollbar-thumb {
+  width: 6px;
+  background-color: rgba(0, 0, 0, 0.34);
 }
 
-:root[data-theme="light"] .glass-scrollbar-track:hover .glass-scrollbar-thumb,
-:root[data-theme="light"] .glass-scrollbar-track[data-dragging="true"] .glass-scrollbar-thumb,
-:root:not([data-theme="dark"]) .glass-scrollbar-track:hover .glass-scrollbar-thumb,
-:root:not([data-theme="dark"]) .glass-scrollbar-track[data-dragging="true"] .glass-scrollbar-thumb {
-  width: 7px;
-  background-color: rgba(15, 23, 42, 0.36);
-  box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.85),
-    0 2px 8px rgba(15, 23, 42, 0.22);
-}
-
-:root[data-theme="dark"] .glass-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.24);
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.38) 0%,
-    rgba(255, 255, 255, 0.08) 60%,
-    rgba(255, 255, 255, 0.18) 100%
-  );
-  box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.45),
-    0 1px 6px rgba(0, 0, 0, 0.4);
+:root[data-theme="dark"] .glass-scrollbar-thumb,
+.dark .glass-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.2);
 }
 
 :root[data-theme="dark"] .glass-scrollbar-track:hover .glass-scrollbar-thumb,
-:root[data-theme="dark"] .glass-scrollbar-track[data-dragging="true"] .glass-scrollbar-thumb {
-  width: 7px;
-  background-color: rgba(255, 255, 255, 0.42);
-  box-shadow:
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.65),
-    0 2px 10px rgba(0, 0, 0, 0.52);
+:root[data-theme="dark"] .glass-scrollbar-track[data-dragging="true"] .glass-scrollbar-thumb,
+.dark .glass-scrollbar-track:hover .glass-scrollbar-thumb,
+.dark .glass-scrollbar-track[data-dragging="true"] .glass-scrollbar-thumb {
+  width: 6px;
+  background-color: rgba(255, 255, 255, 0.38);
 }
 
-/* ==================== 轻量 Tiptap 富文本编辑器样式 ==================== */
+/* ==================== 轻量 Tiptap 富文本编辑器工具按钮 ==================== */
 .tiptap-tool-btn {
   display: inline-flex;
   align-items: center;
@@ -231,24 +214,22 @@ body {
   width: 24px;
   height: 24px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 5px;
   background: transparent;
-  color: var(--lg-foreground);
-  opacity: 0.78;
+  color: var(--muted-foreground);
   cursor: pointer;
   padding: 0;
-  transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .tiptap-tool-btn:hover {
-  background: var(--studio-surface-hover);
-  opacity: 1;
+  background: var(--accent);
+  color: var(--foreground);
 }
 
 .tiptap-tool-btn[data-active="true"] {
-  background: var(--studio-surface-active);
-  color: #007aff;
-  opacity: 1;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .tiptap-prose p {
@@ -261,58 +242,55 @@ body {
 
 .tiptap-prose ul {
   list-style-type: disc;
-  padding-left: 16px;
+  padding-left: 18px;
   margin: 4px 0;
 }
 
 .tiptap-prose ol {
   list-style-type: decimal;
-  padding-left: 16px;
+  padding-left: 18px;
   margin: 4px 0;
 }
 
+.tiptap-prose li {
+  margin: 3px 0;
+}
+
+.tiptap-prose li > p {
+  margin: 0;
+}
+
 .tiptap-prose a {
-  color: #007aff;
+  color: var(--geist-blue);
   text-decoration: underline;
 }
 
-/* ==================== 大纲右侧快捷按钮 hover 态（显式适配浅/深 data-theme） ==================== */
+/* ==================== 紧凑图标按钮（大纲行内 / 卡片底部） ==================== */
 .outline-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: 6px;
   background: transparent;
-  color: var(--lg-muted);
+  color: var(--muted-foreground);
   cursor: pointer;
   padding: 0;
   transition:
-    background-color 140ms ease,
-    color 140ms ease,
-    transform 120ms ease;
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
-:root[data-theme="light"] .outline-icon-btn:hover,
-:root:not([data-theme="dark"]) .outline-icon-btn:hover {
-  background-color: rgba(15, 23, 42, 0.11);
-  color: var(--lg-foreground);
+.outline-icon-btn:hover:not(:disabled) {
+  background-color: var(--accent);
+  color: var(--foreground);
 }
 
-:root[data-theme="dark"] .outline-icon-btn:hover {
-  background-color: rgba(255, 255, 255, 0.16);
-  color: var(--lg-foreground);
-}
-
-.outline-icon-btn:active {
-  transform: scale(0.93);
-}
-
-.outline-icon-btn-danger:hover {
-  background-color: rgba(255, 56, 60, 0.16) !important;
-  color: #ff383c !important;
+.outline-icon-btn-danger:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--destructive) 12%, transparent) !important;
+  color: var(--destructive) !important;
 }
 
 /* 排序拖拽超出下拉框范围时强制全局显示禁止光标 */
@@ -326,31 +304,9 @@ body.sort-drag-grabbing * {
   cursor: grabbing !important;
 }
 
-/* 左侧操作栏顶部按钮组：统一 28px 圆形玻璃尺寸，契合 13px 标题文字比例 */
-.sidebar-header-actions {
-  --lg-control-size: 28px;
-  --lg-control-pad: 10px;
-  --lg-control-font: 13px;
-}
-
-/* 顶部工具栏内 Menu 按钮统一为 36px，与 Toolbar 胶囊按钮组高度一致 */
-.topbar-menu-wrap {
-  --lg-control-size: 36px;
-  display: inline-flex;
-  align-items: center;
-}
-
-/* 紧凑版 Glisse Switch（等比缩放 0.76，轨道与滑块行程 100% 同步，呈标准小号胶囊） */
-.studio-switch-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  width: 48px;
-  height: 20px;
-  flex-shrink: 0;
-}
-
-.studio-switch-wrap .lg-switch {
-  transform: scale(0.76);
-  transform-origin: right center;
+/* 左侧操作栏手动拖拽调宽时锁定光标并禁止误选文本 */
+body.sidebar-resizing,
+body.sidebar-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
 }
