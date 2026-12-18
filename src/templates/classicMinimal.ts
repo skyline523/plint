@@ -7,6 +7,7 @@ import {
   createBlankSampleSections,
   createId,
   createReferenceResumeSections,
+  createTemplatePreviewSections,
 } from './sampleData';
 
 export const CLASSIC_MINIMAL_TEMPLATE_ID = 'classic-minimal';
@@ -15,8 +16,7 @@ export const CLASSIC_MINIMAL_FONT_FAMILY =
   '"PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Inter", -apple-system, sans-serif';
 
 /**
- * 基准模板《极简经典单栏（Classic Minimal）》全局主题
- * 严格对齐参考简历（《李桐-个人简历》）的视觉比例与排版规范
+ * 基准模板《经典单栏（Classic Minimal）》全局主题
  */
 export function createClassicMinimalTheme(): GlobalThemeConfig {
   return {
@@ -112,14 +112,14 @@ export function createClassicMinimalTheme(): GlobalThemeConfig {
 
 export const CLASSIC_MINIMAL_TEMPLATE: ResumeTemplate = {
   id: CLASSIC_MINIMAL_TEMPLATE_ID,
-  name: '极简经典单栏',
+  name: '经典单栏',
   description:
-    '以参考简历为原型 1:1 复刻：居中大号姓名头部、通栏细实分割线、左右两端对齐时间轴与高信息密度要点排版，极致克制专业。',
+    '居中大号姓名头部、通栏细实分割线、左右两端对齐时间轴与高信息密度要点排版，极致克制专业。',
   isBuiltin: true,
-  tags: ['极简', '单栏', '参考同款', '技术岗推荐'],
+  tags: ['极简', '单栏', '通用推荐'],
   createdAt: 1765929600000,
   defaultTheme: createClassicMinimalTheme(),
-  defaultSections: createReferenceResumeSections(),
+  defaultSections: createTemplatePreviewSections(),
 };
 
 export interface CreateResumeOptions {

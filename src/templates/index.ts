@@ -40,4 +40,5 @@ export {
   createEmptySection,
   createId,
   createReferenceResumeSections,
+  createTemplatePreviewSections,
 } from './sampleData';

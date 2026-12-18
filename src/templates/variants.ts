@@ -1,9 +1,9 @@
 import type { ResumeTemplate } from '@/types/resume';
 import { createClassicMinimalTheme } from './classicMinimal';
-import { createReferenceResumeSections } from './sampleData';
+import { createTemplatePreviewSections } from './sampleData';
 
 /**
- * 变体 2：现代左对齐极简（Left-Aligned Modern）
+ * 变体 2：现代左对齐（Left-Aligned Modern）
  * 头部左对齐、左侧 3px 竖条标题装饰、短横线列表符号、两端对齐正文
  */
 function createLeftAlignedModernTheme() {
@@ -54,18 +54,18 @@ function createLeftAlignedModernTheme() {
 
 export const LEFT_ALIGNED_MODERN_TEMPLATE: ResumeTemplate = {
   id: 'left-aligned-modern',
-  name: '现代左对齐极简',
+  name: '现代左对齐',
   description:
     '全左对齐阅读动线，左侧细竖条标题强调搭配短横线要点与两端对齐正文，适合工程与产品简历。',
   isBuiltin: true,
   tags: ['极简', '左对齐', '左竖条'],
   createdAt: 1765929601000,
   defaultTheme: createLeftAlignedModernTheme(),
-  defaultSections: createReferenceResumeSections(),
+  defaultSections: createTemplatePreviewSections(),
 };
 
 /**
- * 变体 3：纯粹留白极简（Pure Whitespace）
+ * 变体 3：留白极简（Pure Whitespace）
  * 无分割线、典雅极简宋体、拉宽中文标题字间距，纯粹以字重与留白构建高级刊物秩序
  */
 function createPureWhitespaceTheme() {
@@ -117,12 +117,12 @@ function createPureWhitespaceTheme() {
 
 export const PURE_WHITESPACE_TEMPLATE: ResumeTemplate = {
   id: 'pure-whitespace',
-  name: '纯粹留白极简',
+  name: '留白极简',
   description:
     '隐去全部装饰分割线，以典雅宋体、宽字距标题与克制留白营造瑞士刊物级呼吸感。',
   isBuiltin: true,
   tags: ['极简', '无分割线', '刊物风'],
   createdAt: 1765929602000,
   defaultTheme: createPureWhitespaceTheme(),
-  defaultSections: createReferenceResumeSections(),
+  defaultSections: createTemplatePreviewSections(),
 };
