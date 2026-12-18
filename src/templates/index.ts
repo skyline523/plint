@@ -4,8 +4,16 @@ import {
   CLASSIC_MINIMAL_TEMPLATE_ID,
   createResumeFromTemplate,
 } from './classicMinimal';
+import {
+  LEFT_ALIGNED_MODERN_TEMPLATE,
+  PURE_WHITESPACE_TEMPLATE,
+} from './variants';
 
-export const BUILTIN_TEMPLATES: ResumeTemplate[] = [CLASSIC_MINIMAL_TEMPLATE];
+export const BUILTIN_TEMPLATES: ResumeTemplate[] = [
+  CLASSIC_MINIMAL_TEMPLATE,
+  LEFT_ALIGNED_MODERN_TEMPLATE,
+  PURE_WHITESPACE_TEMPLATE,
+];
 
 export function getAllTemplates(
   customTemplates: ResumeTemplate[] = [],
@@ -23,6 +31,8 @@ export function getTemplateById(
 export {
   CLASSIC_MINIMAL_TEMPLATE,
   CLASSIC_MINIMAL_TEMPLATE_ID,
+  LEFT_ALIGNED_MODERN_TEMPLATE,
+  PURE_WHITESPACE_TEMPLATE,
   createResumeFromTemplate,
 };
 export {

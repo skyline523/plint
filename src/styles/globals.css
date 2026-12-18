@@ -333,6 +333,13 @@ body.sort-drag-grabbing * {
   --lg-control-font: 13px;
 }
 
+/* 顶部工具栏内 Menu 按钮统一为 36px，与 Toolbar 胶囊按钮组高度一致 */
+.topbar-menu-wrap {
+  --lg-control-size: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
 /* 紧凑版 Glisse Switch（等比缩放 0.76，轨道与滑块行程 100% 同步，呈标准小号胶囊） */
 .studio-switch-wrap {
   display: inline-flex;

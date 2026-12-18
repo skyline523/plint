@@ -15,6 +15,7 @@ export interface UIState {
   studioTheme: StudioTheme;
   activeModal: ActiveModal;
   pageCount: number;
+  toast: { id: number; text: string; tone: 'info' | 'success' | 'error' } | null;
 
   selectSection: (sectionId: string | null) => void;
   toggleSectionExpanded: (sectionId: string) => void;
@@ -29,6 +30,8 @@ export interface UIState {
   openModal: (modal: Exclude<ActiveModal, 'none'>) => void;
   closeModal: () => void;
   setPageCount: (count: number) => void;
+  showToast: (text: string, tone?: 'info' | 'success' | 'error') => void;
+  clearToast: () => void;
 }
 
 const MIN_ZOOM = 50;
@@ -44,6 +47,7 @@ export const useUIStore = create<UIState>((set) => ({
   studioTheme: 'light',
   activeModal: 'none',
   pageCount: 1,
+  toast: null,
 
   selectSection: (sectionId) =>
     set((state) => ({
@@ -84,4 +88,7 @@ export const useUIStore = create<UIState>((set) => ({
   openModal: (activeModal) => set({ activeModal }),
   closeModal: () => set({ activeModal: 'none' }),
   setPageCount: (pageCount) => set({ pageCount: Math.max(1, pageCount) }),
+  showToast: (text, tone = 'info') =>
+    set({ toast: { id: Date.now(), text, tone } }),
+  clearToast: () => set({ toast: null }),
 }));

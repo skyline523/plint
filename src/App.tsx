@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ResumeCanvas } from '@/components/canvas/ResumeCanvas';
 import { BottomZoomBar } from '@/components/chrome/BottomZoomBar';
 import { LeftOperationSidebar } from '@/components/chrome/LeftOperationSidebar';
+import { TemplateDialog } from '@/components/chrome/TemplateDialog';
 import { TopToolbar } from '@/components/chrome/TopToolbar';
 import { GlassScrollArea } from '@/components/controls/GlassScrollArea';
+import { GlassToast } from '@/components/controls/GlassToast';
 import { A4_WIDTH_PX } from '@/core/pagination';
+import { useGlobalShortcuts } from '@/core/useGlobalShortcuts';
 import { useActiveResume, useResumeStore } from '@/store/useResumeStore';
 import { useUIStore } from '@/store/useUIStore';
 
@@ -40,6 +43,8 @@ export function App() {
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  useGlobalShortcuts();
 
   /* 监听视口宽度变化，驱动弹性侧栏宽度与 <=360px 挤压自动收起/恢复 */
   useEffect(() => {
@@ -188,6 +193,9 @@ export function App() {
         renderedSidebarWidth={renderedSidebarWidth}
         onFitWidth={handleFitWidth}
       />
+
+      <TemplateDialog />
+      <GlassToast />
     </div>
   );
 }
