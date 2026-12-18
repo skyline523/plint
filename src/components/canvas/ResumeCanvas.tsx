@@ -84,6 +84,9 @@ export function ResumeCanvas({
     if (!measureRoot) return;
 
     const runPagination = () => {
+      // 离屏测量层被隐藏（如打印态 @media print 或容器尚未布局）时跳过重算，保留已有分页结果
+      if (measureRoot.getBoundingClientRect().width === 0) return;
+
       const nodes = measureRoot.querySelectorAll<HTMLElement>('[data-measure-idx]');
       const heights = new Array<number>(slices.length).fill(0);
       nodes.forEach((node) => {
@@ -93,6 +96,8 @@ export function ResumeCanvas({
           heights[idx] = node.getBoundingClientRect().height;
         }
       });
+
+      if (slices.length > 0 && heights.every((h) => h === 0)) return;
 
       const nextPages = paginateMeasuredSlices(slices, heights, printableHeightPx);
       const signature = nextPages.map((p) => p.join(',')).join('|');

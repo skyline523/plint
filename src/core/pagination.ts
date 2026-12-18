@@ -17,8 +17,8 @@ export function getPrintableHeightPx(
   pageMarginBottomMm: number,
 ): number {
   const verticalMarginsPx = (pageMarginTopMm + pageMarginBottomMm) * MM_TO_PX;
-  // 预留 2px 浮点渲染容差，避免亚像素误差导致最后一行贴边溢出
-  return Math.max(120, A4_HEIGHT_PX - verticalMarginsPx - 2);
+  // 预留 3px 浮点渲染容差，确保严格落入打印态 296.5mm 纸张高度内，避免末行裁切或溢出
+  return Math.max(120, A4_HEIGHT_PX - verticalMarginsPx - 3);
 }
 
 export interface MeasurableSliceMeta {
