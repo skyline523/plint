@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   Check,
+  ChevronDown,
   CopyPlus,
   FileDown,
   FilePlus2,
+  FileText,
   FileUp,
   Pencil,
+  Plus,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -22,7 +24,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import {
   exportResumeToJson,
   readAndParseResumeJson,
@@ -103,10 +116,10 @@ export function ResumeManagerModal() {
     }
   };
 
-  const handleCreate = (preset: 'reference' | 'blank') => {
+  const handleCreate = (preset: 'sample' | 'blank') => {
     const count = allResumes.length + 1;
     const name =
-      preset === 'blank' ? `新岗位简历 ${count}` : `李桐-定向简历 ${count}`;
+      preset === 'blank' ? `空白简历 ${count}` : `我的简历 ${count}`;
     const newId = createResume({
       templateId: CLASSIC_MINIMAL_TEMPLATE_ID,
       name,
@@ -181,7 +194,7 @@ export function ResumeManagerModal() {
             </Badge>
           </div>
           <DialogDescription>
-            所有简历均自动保存在本地浏览器，建议按投递岗位复制独立版本分别微调。
+            所有简历均自动保存在本地浏览器。点击卡片即可切换编辑，也可通过「复制」按不同投递岗位维护多个版本。
           </DialogDescription>
         </DialogHeader>
 
@@ -224,22 +237,42 @@ export function ResumeManagerModal() {
               <FileUp className="h-3.5 w-3.5" />
               <span>导入 JSON</span>
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleCreate('blank')}
-            >
-              <FilePlus2 className="h-3.5 w-3.5" />
-              <span>新建空白简历</span>
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => handleCreate('reference')}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>新建参考底稿</span>
-            </Button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="default" size="sm" className="gap-1.5">
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>新建简历</span>
+                  <ChevronDown className="h-3 w-3 opacity-70" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-[228px]">
+                <DropdownMenuItem
+                  onSelect={() => handleCreate('sample')}
+                  className="flex-col items-start gap-0.5 py-2"
+                >
+                  <span className="flex items-center gap-1.5 font-medium text-foreground">
+                    <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+                    从示范简历开始
+                  </span>
+                  <span className="pl-5 text-[11px] text-muted-foreground">
+                    包含完整脱敏范例，可直接替换改写
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => handleCreate('blank')}
+                  className="flex-col items-start gap-0.5 py-2"
+                >
+                  <span className="flex items-center gap-1.5 font-medium text-foreground">
+                    <FilePlus2 className="h-3.5 w-3.5 text-muted-foreground" />
+                    从精简空白开始
+                  </span>
+                  <span className="pl-5 text-[11px] text-muted-foreground">
+                    仅保留基础模块骨架，从零开始填写
+                  </span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
@@ -291,10 +324,14 @@ export function ResumeManagerModal() {
                         sections={doc.sections}
                         theme={doc.globalTheme}
                       />
-                      {isCurrent && (
+                      {isCurrent ? (
                         <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-0.5 text-[10.5px] font-medium text-background shadow-xs">
                           <Check className="h-3 w-3" />
                           当前编辑
+                        </span>
+                      ) : (
+                        <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center rounded-md bg-black/75 px-2 py-0.5 text-[10.5px] font-medium text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                          点击切换编辑
                         </span>
                       )}
                     </div>
@@ -363,52 +400,70 @@ export function ResumeManagerModal() {
                       ) : (
                         <>
                           <div className="flex items-center gap-0.5">
-                            <button
-                              type="button"
-                              title="重命名"
-                              aria-label={`重命名 ${doc.name}`}
-                              onClick={() => startRename(doc.id, doc.name)}
-                              className="outline-icon-btn"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              title="复制为新岗位版本"
-                              aria-label={`复制 ${doc.name}`}
-                              onClick={() => handleDuplicate(doc.id)}
-                              className="outline-icon-btn"
-                            >
-                              <CopyPlus className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              title="导出此简历 JSON"
-                              aria-label={`导出 ${doc.name} JSON`}
-                              onClick={() => {
-                                const file = exportResumeToJson(doc);
-                                showToast(`已导出 ${file}`, 'success');
-                              }}
-                              className="outline-icon-btn"
-                            >
-                              <FileDown className="h-3.5 w-3.5" />
-                            </button>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={`重命名 ${doc.name}`}
+                                  onClick={() => startRename(doc.id, doc.name)}
+                                  className="outline-icon-btn"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>重命名简历</TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={`复制 ${doc.name}`}
+                                  onClick={() => handleDuplicate(doc.id)}
+                                  className="outline-icon-btn"
+                                >
+                                  <CopyPlus className="h-3.5 w-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>复制为新岗位版本</TooltipContent>
+                            </Tooltip>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={`导出 ${doc.name} JSON`}
+                                  onClick={() => {
+                                    const file = exportResumeToJson(doc);
+                                    showToast(`已导出 ${file}`, 'success');
+                                  }}
+                                  className="outline-icon-btn"
+                                >
+                                  <FileDown className="h-3.5 w-3.5" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent>导出 JSON 备份</TooltipContent>
+                            </Tooltip>
                           </div>
 
-                          <button
-                            type="button"
-                            title={
-                              allResumes.length <= 1
-                                ? '至少保留一份简历'
-                                : '删除此简历'
-                            }
-                            aria-label={`删除 ${doc.name}`}
-                            disabled={allResumes.length <= 1}
-                            onClick={() => setConfirmDeleteId(doc.id)}
-                            className="outline-icon-btn outline-icon-btn-danger disabled:cursor-default disabled:opacity-25"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span>
+                                <button
+                                  type="button"
+                                  aria-label={`删除 ${doc.name}`}
+                                  disabled={allResumes.length <= 1}
+                                  onClick={() => setConfirmDeleteId(doc.id)}
+                                  className="outline-icon-btn outline-icon-btn-danger disabled:cursor-default disabled:opacity-25"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              {allResumes.length <= 1
+                                ? '至少需保留一份简历'
+                                : '删除此简历'}
+                            </TooltipContent>
+                          </Tooltip>
                         </>
                       )}
                     </div>

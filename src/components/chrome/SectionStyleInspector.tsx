@@ -3,20 +3,31 @@ import {
   AlignJustify,
   AlignLeft,
   AlignRight,
+  ArrowUpRight,
+  HelpCircle,
   Layers,
   RotateCcw,
 } from 'lucide-react';
-import { IconSegmentedControl } from '@/components/controls/FluidSegmentedControl';
+import {
+  IconSegmentedControl,
+  type IconSegmentedItem,
+} from '@/components/controls/FluidSegmentedControl';
 import { InspectorGroup } from '@/components/controls/InspectorGroup';
 import { Button } from '@/components/ui/button';
 import { Stepper } from '@/components/ui/stepper';
 import { Switch } from '@/components/ui/switch';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import {
   hasSectionOverride,
   hasStyleGroupOverride,
   resolveSectionStyle,
 } from '@/core/styleResolver';
 import { useResumeStore } from '@/store/useResumeStore';
+import { useUIStore } from '@/store/useUIStore';
 import type {
   DividerStyle,
   GlobalThemeConfig,
@@ -71,6 +82,43 @@ function NumericStepperRow({
         value={value}
         displayValue={displayValue}
         onValueChange={onChange}
+      />
+    </div>
+  );
+}
+
+/** 带当前选中值回显的图标分段选择行，避免纯图标猜测成本 */
+function IconControlRow({
+  label,
+  ariaLabel,
+  value,
+  onValueChange,
+  items,
+}: {
+  label: string;
+  ariaLabel: string;
+  value: string;
+  onValueChange: (val: string) => void;
+  items: IconSegmentedItem[];
+}) {
+  const activeLabel = items.find((i) => i.value === value)?.label;
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex min-w-0 items-baseline gap-1.5">
+        <span className="shrink-0 text-[12px] font-medium text-foreground">
+          {label}
+        </span>
+        {activeLabel && (
+          <span className="truncate text-[10.5px] text-muted-foreground">
+            {activeLabel}
+          </span>
+        )}
+      </div>
+      <IconSegmentedControl
+        ariaLabel={ariaLabel}
+        value={value}
+        onValueChange={onValueChange}
+        items={items}
       />
     </div>
   );
@@ -175,6 +223,8 @@ export function SectionStyleInspector({
   const updateSectionStyle = useResumeStore((s) => s.updateSectionStyle);
   const resetSectionStyle = useResumeStore((s) => s.resetSectionStyle);
   const syncSectionStyleToAll = useResumeStore((s) => s.syncSectionStyleToAll);
+  const setSidebarMode = useUIStore((s) => s.setSidebarMode);
+  const showToast = useUIStore((s) => s.showToast);
 
   const resolved = resolveSectionStyle(
     globalTheme,
@@ -193,40 +243,90 @@ export function SectionStyleInspector({
     resolved.divider.style === 'none' ? 'solid' : resolved.divider.style;
 
   const headerActionsBar = (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-      <div className="flex items-center gap-1.5">
-        {customized && (
-          <span className="h-1.5 w-1.5 rounded-full bg-[var(--geist-blue)]" />
+    <div className="space-y-2 rounded-md border border-border bg-muted/45 px-2.5 py-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span
+            className={
+              customized
+                ? 'h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--geist-blue)]'
+                : 'h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/45'
+            }
+          />
+          <span className="truncate text-[11.5px] font-medium text-foreground">
+            {customized
+              ? isHeader
+                ? '已单独微调头部样式'
+                : '已单独微调本模块'
+              : isHeader
+                ? '仅影响顶部个人信息'
+                : '仅影响本模块 · 跟随全局'}
+          </span>
+        </div>
+
+        {!customized && !isHeader && (
+          <button
+            type="button"
+            onClick={() => setSidebarMode('global')}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <span>改全局</span>
+            <ArrowUpRight className="h-3 w-3" />
+          </button>
         )}
-        <span className="text-[11px] font-medium text-muted-foreground">
-          {customized ? '已自定义独立样式' : '跟随全局默认样式'}
-        </span>
       </div>
 
-      <div className="flex items-center gap-1.5">
-        {customized && !isHeader && (
-          <Button
-            variant="outline"
-            size="xs"
-            title="将此模块样式同步到所有正文模块"
-            onClick={() => syncSectionStyleToAll(section.id)}
-          >
-            <Layers className="h-3 w-3" />
-            <span>同步全部</span>
-          </Button>
-        )}
-        {customized && (
-          <Button
-            variant="outline"
-            size="xs"
-            title="清除本模块独立覆盖，恢复全局默认"
-            onClick={() => resetSectionStyle(section.id)}
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span>重置</span>
-          </Button>
-        )}
-      </div>
+      {customized ? (
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-border/70 pt-1.5">
+          <span className="text-[10.5px] text-muted-foreground">
+            {isHeader
+              ? '可一键恢复模板默认头部样式'
+              : '带蓝点的分组已独立于全局设置'}
+          </span>
+          <div className="flex items-center gap-1.5">
+            {!isHeader && (
+              <Button
+                variant="outline"
+                size="xs"
+                title="将此模块样式同步到所有正文模块并更新全局默认"
+                onClick={() => {
+                  syncSectionStyleToAll(section.id);
+                  showToast(
+                    `已将「${section.title}」的样式应用到全部正文模块`,
+                    'success',
+                  );
+                }}
+              >
+                <Layers className="h-3 w-3" />
+                <span>应用到全部模块</span>
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="xs"
+              title="清除本模块单独微调，恢复跟随全局样式"
+              onClick={() => {
+                resetSectionStyle(section.id);
+                showToast(
+                  isHeader
+                    ? '头部样式已恢复默认'
+                    : `「${section.title}」已恢复跟随全局样式`,
+                  'info',
+                );
+              }}
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>{isHeader ? '恢复默认' : '恢复跟随全局'}</span>
+            </Button>
+          </div>
+        </div>
+      ) : (
+        !isHeader && (
+          <p className="m-0 text-[10.5px] leading-[1.45] text-muted-foreground">
+            在此修改仅作用于当前模块；如需统一调整整份简历，请切换顶部「全局页面」。
+          </p>
+        )
+      )}
     </div>
   );
 
@@ -245,21 +345,17 @@ export function SectionStyleInspector({
           defaultOpen
           customized={hasStyleGroupOverride(section.styleOverride, 'header-name')}
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-foreground">
-              对齐方式
-            </span>
-            <IconSegmentedControl
-              ariaLabel="姓名对齐方式"
-              value={resolved.title.textAlign}
-              onValueChange={(v) =>
-                updateSectionStyle(section.id, {
-                  title: { textAlign: v as 'left' | 'center' | 'right' },
-                })
-              }
-              items={THREE_WAY_ALIGN_ITEMS}
-            />
-          </div>
+          <IconControlRow
+            label="对齐方式"
+            ariaLabel="姓名对齐方式"
+            value={resolved.title.textAlign}
+            onValueChange={(v) =>
+              updateSectionStyle(section.id, {
+                title: { textAlign: v as 'left' | 'center' | 'right' },
+              })
+            }
+            items={THREE_WAY_ALIGN_ITEMS}
+          />
 
           <NumericStepperRow
             label="字体大小"
@@ -307,21 +403,17 @@ export function SectionStyleInspector({
           defaultOpen
           customized={hasStyleGroupOverride(section.styleOverride, 'header-info')}
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-foreground">
-              对齐方式
-            </span>
-            <IconSegmentedControl
-              ariaLabel="联系信息对齐方式"
-              value={infoAlign}
-              onValueChange={(v) =>
-                updateSectionStyle(section.id, {
-                  itemSubtitle: { textAlign: v as 'left' | 'center' | 'right' },
-                })
-              }
-              items={THREE_WAY_ALIGN_ITEMS}
-            />
-          </div>
+          <IconControlRow
+            label="对齐方式"
+            ariaLabel="联系信息对齐方式"
+            value={infoAlign}
+            onValueChange={(v) =>
+              updateSectionStyle(section.id, {
+                itemSubtitle: { textAlign: v as 'left' | 'center' | 'right' },
+              })
+            }
+            items={THREE_WAY_ALIGN_ITEMS}
+          />
 
           <NumericStepperRow
             label="字体大小"
@@ -392,21 +484,17 @@ export function SectionStyleInspector({
         defaultOpen
         customized={hasStyleGroupOverride(section.styleOverride, 'title')}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-medium text-foreground">
-            对齐方式
-          </span>
-          <IconSegmentedControl
-            ariaLabel="标题对齐方式"
-            value={resolved.title.textAlign}
-            onValueChange={(v) =>
-              updateSectionStyle(section.id, {
-                title: { textAlign: v as 'left' | 'center' | 'right' },
-              })
-            }
-            items={THREE_WAY_ALIGN_ITEMS}
-          />
-        </div>
+        <IconControlRow
+          label="对齐方式"
+          ariaLabel="标题对齐方式"
+          value={resolved.title.textAlign}
+          onValueChange={(v) =>
+            updateSectionStyle(section.id, {
+              title: { textAlign: v as 'left' | 'center' | 'right' },
+            })
+          }
+          items={THREE_WAY_ALIGN_ITEMS}
+        />
 
         <NumericStepperRow
           label="字体大小"
@@ -478,21 +566,17 @@ export function SectionStyleInspector({
 
         {resolved.divider.visible && (
           <>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-medium text-foreground">
-                线条样式
-              </span>
-              <IconSegmentedControl
-                ariaLabel="分割线样式"
-                value={dividerStyleValue}
-                onValueChange={(v) =>
-                  updateSectionStyle(section.id, {
-                    divider: { style: v as DividerStyle, visible: true },
-                  })
-                }
-                items={DIVIDER_STYLE_ITEMS}
-              />
-            </div>
+            <IconControlRow
+              label="线条样式"
+              ariaLabel="分割线样式"
+              value={dividerStyleValue}
+              onValueChange={(v) =>
+                updateSectionStyle(section.id, {
+                  divider: { style: v as DividerStyle, visible: true },
+                })
+              }
+              items={DIVIDER_STYLE_ITEMS}
+            />
 
             <NumericStepperRow
               label="线条粗细"
@@ -546,21 +630,17 @@ export function SectionStyleInspector({
           defaultOpen
           customized={hasStyleGroupOverride(section.styleOverride, 'entry')}
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-medium text-foreground">
-              抬头排布
-            </span>
-            <IconSegmentedControl
-              ariaLabel="条目抬头排布"
-              value={resolved.itemHeaderLayout}
-              onValueChange={(v) =>
-                updateSectionStyle(section.id, {
-                  itemHeaderLayout: v as ItemHeaderLayout,
-                })
-              }
-              items={ENTRY_LAYOUT_ITEMS}
-            />
-          </div>
+          <IconControlRow
+            label="抬头排布"
+            ariaLabel="条目抬头排布"
+            value={resolved.itemHeaderLayout}
+            onValueChange={(v) =>
+              updateSectionStyle(section.id, {
+                itemHeaderLayout: v as ItemHeaderLayout,
+              })
+            }
+            items={ENTRY_LAYOUT_ITEMS}
+          />
 
           <NumericStepperRow
             label="主标题大小"
@@ -600,12 +680,25 @@ export function SectionStyleInspector({
           />
 
           <div className="flex items-center justify-between gap-2">
-            <span
-              className="text-[12px] font-medium text-foreground"
-              title="开启后单段经历/项目整体换页，避免跨页拆分"
-            >
-              单条完整不跨页
-            </span>
+            <div className="flex items-center gap-1">
+              <span className="text-[12px] font-medium text-foreground">
+                单条完整不跨页
+              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="了解单条完整不跨页的作用"
+                    className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded text-muted-foreground hover:text-foreground"
+                  >
+                    <HelpCircle className="h-3 w-3" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-[220px] leading-relaxed">
+                  开启后，单段工作或项目经历会在分页处整体移至下一页，避免同一段经历被拆成两半。
+                </TooltipContent>
+              </Tooltip>
+            </div>
             <Switch
               aria-label="单条完整不跨页"
               checked={resolved.keepItemsTogether}
@@ -624,21 +717,17 @@ export function SectionStyleInspector({
         defaultOpen
         customized={hasStyleGroupOverride(section.styleOverride, 'body')}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-medium text-foreground">
-            对齐方式
-          </span>
-          <IconSegmentedControl
-            ariaLabel="正文对齐方式"
-            value={resolved.body.textAlign}
-            onValueChange={(v) =>
-              updateSectionStyle(section.id, {
-                body: { textAlign: v as TextAlign },
-              })
-            }
-            items={FOUR_WAY_ALIGN_ITEMS}
-          />
-        </div>
+        <IconControlRow
+          label="对齐方式"
+          ariaLabel="正文对齐方式"
+          value={resolved.body.textAlign}
+          onValueChange={(v) =>
+            updateSectionStyle(section.id, {
+              body: { textAlign: v as TextAlign },
+            })
+          }
+          items={FOUR_WAY_ALIGN_ITEMS}
+        />
 
         <NumericStepperRow
           label="字体大小"

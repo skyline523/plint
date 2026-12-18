@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import {
   BookmarkPlus,
   Check,
+  ChevronDown,
   FilePlus2,
+  FileText,
+  HelpCircle,
   Pencil,
   Sparkles,
   Trash2,
@@ -19,8 +22,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { useActiveResume, useResumeStore } from '@/store/useResumeStore';
 import { useUIStore } from '@/store/useUIStore';
@@ -80,14 +94,14 @@ export function TemplateDialog() {
     showToast(`已切换为模板《${selectedTemplate.name}》，内容已完整保留`, 'success');
   };
 
-  const handleCreateNew = (preset: 'reference' | 'blank' | 'template-default') => {
+  const handleCreateNew = (preset: 'sample' | 'blank' | 'template-default') => {
     if (!selectedTemplate) return;
     const newResumeName =
       preset === 'blank'
         ? `${selectedTemplate.name}-空白简历`
         : preset === 'template-default' && !selectedTemplate.isBuiltin
           ? `${selectedTemplate.name}-副本`
-          : `李桐-${selectedTemplate.name}`;
+          : `${selectedTemplate.name}-示范简历`;
     createResume({
       templateId: selectedTemplate.id,
       name: newResumeName,
@@ -128,9 +142,9 @@ export function TemplateDialog() {
     >
       <DialogContent className="h-[82vh] max-w-[920px]">
         <DialogHeader>
-          <DialogTitle>极简模板库</DialogTitle>
+          <DialogTitle>模板库</DialogTitle>
           <DialogDescription>
-            切换内置极简排版或归档个人定制样式，切换模板时完整保留已有简历内容。
+            点击卡片选中模板后，可「应用到当前简历」（仅换排版，文字内容完整保留），或基于该模板新建一份简历。
           </DialogDescription>
         </DialogHeader>
 
@@ -221,7 +235,7 @@ export function TemplateDialog() {
                 还没有保存个人自定义模板
               </p>
               <p className="mt-1 mb-0 text-[12px]">
-                调整好满意的极简排版后，点击右上角「将当前简历存为模板」即可归档复用。
+                调整好满意的排版后，点击右上角「将当前简历存为模板」即可归档复用。
               </p>
             </div>
           ) : (
@@ -361,37 +375,76 @@ export function TemplateDialog() {
         </GlassScrollArea>
 
         <DialogFooter className="flex-wrap">
-          <label className="flex cursor-pointer items-center gap-2">
-            <Switch
-              aria-label="切换时重置各模块独立样式"
-              checked={resetOverrides}
-              onCheckedChange={setResetOverrides}
-            />
-            <span className="text-[12px] text-muted-foreground">
-              应用模板时重置模块独立覆盖样式
-            </span>
-          </label>
+          <div className="flex items-center gap-2">
+            <label className="flex cursor-pointer items-center gap-2">
+              <Switch
+                aria-label="应用模板时重置各模块单独微调"
+                checked={resetOverrides}
+                onCheckedChange={setResetOverrides}
+              />
+              <span className="text-[12px] text-muted-foreground">
+                重置各模块单独微调
+              </span>
+            </label>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="了解重置单模块微调的含义"
+                  className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  <HelpCircle className="h-3.5 w-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-[240px] leading-relaxed">
+                开启后将清除各模块单独改过的字号与间距，完全采用新模板风格；关闭则保留你对个别模块的独立微调。
+              </TooltipContent>
+            </Tooltip>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleCreateNew('blank')}
-            >
-              <FilePlus2 className="h-3.5 w-3.5" />
-              <span>新建空白示例</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                handleCreateNew(
-                  selectedTemplate?.isBuiltin ? 'reference' : 'template-default',
-                )
-              }
-            >
-              {selectedTemplate?.isBuiltin ? '新建参考底稿' : '以此模板新建'}
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  <FilePlus2 className="h-3.5 w-3.5" />
+                  <span>以此模板新建</span>
+                  <ChevronDown className="h-3 w-3 opacity-60" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-[228px]">
+                <DropdownMenuItem
+                  onSelect={() =>
+                    handleCreateNew(
+                      selectedTemplate?.isBuiltin ? 'sample' : 'template-default',
+                    )
+                  }
+                  className="flex-col items-start gap-0.5 py-2"
+                >
+                  <span className="flex items-center gap-1.5 font-medium text-foreground">
+                    <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+                    {selectedTemplate?.isBuiltin ? '含示范内容新建' : '沿用此模板内容新建'}
+                  </span>
+                  <span className="pl-5 text-[11px] text-muted-foreground">
+                    {selectedTemplate?.isBuiltin
+                      ? '预填完整排版范例，便于直接对照改写'
+                      : '复制该自定义模板的排版与默认结构'}
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => handleCreateNew('blank')}
+                  className="flex-col items-start gap-0.5 py-2"
+                >
+                  <span className="flex items-center gap-1.5 font-medium text-foreground">
+                    <FilePlus2 className="h-3.5 w-3.5 text-muted-foreground" />
+                    以精简空白骨架新建
+                  </span>
+                  <span className="pl-5 text-[11px] text-muted-foreground">
+                    仅保留基础模块与占位提示，从零填写
+                  </span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <Button
               variant="default"
               size="sm"

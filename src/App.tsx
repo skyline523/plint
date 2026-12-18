@@ -7,6 +7,7 @@ import {
 import { ResumeCanvas } from '@/components/canvas/ResumeCanvas';
 import { BottomZoomBar } from '@/components/chrome/BottomZoomBar';
 import { LeftOperationSidebar } from '@/components/chrome/LeftOperationSidebar';
+import { OnboardingTour } from '@/components/chrome/OnboardingTour';
 import { ResumeManagerModal } from '@/components/chrome/ResumeManagerModal';
 import { TemplateDialog } from '@/components/chrome/TemplateDialog';
 import { TopToolbar } from '@/components/chrome/TopToolbar';
@@ -18,6 +19,7 @@ import { useGlobalShortcuts } from '@/core/useGlobalShortcuts';
 import { cn } from '@/lib/utils';
 import { useActiveResume, useResumeStore } from '@/store/useResumeStore';
 import {
+  hasSeenOnboarding,
   SIDEBAR_DEFAULT_WIDTH,
   SIDEBAR_MAX_WIDTH,
   SIDEBAR_MIN_WIDTH,
@@ -33,6 +35,7 @@ function getViewportWidth(): number {
 
 export function App() {
   const hydrate = useResumeStore((s) => s.hydrate);
+  const isHydrated = useResumeStore((s) => s.isHydrated);
   const resume = useActiveResume();
 
   const studioTheme = useUIStore((s) => s.studioTheme);
@@ -46,6 +49,7 @@ export function App() {
   const setSidebarCollapsed = useUIStore((s) => s.setSidebarCollapsed);
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const previewOnly = useUIStore((s) => s.previewOnly);
+  const startOnboarding = useUIStore((s) => s.startOnboarding);
 
   const [viewportWidth, setViewportWidth] = useState<number>(getViewportWidth);
   const [isResizingSidebar, setIsResizingSidebar] = useState(false);
@@ -53,12 +57,24 @@ export function App() {
 
   const outlineItemRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const initializedSelectionRef = useRef(false);
+  const onboardingTriggeredRef = useRef(false);
   const prevSqueezedRef = useRef<boolean | null>(null);
   const autoCollapsedBySqueezeRef = useRef(false);
 
   useEffect(() => {
     void hydrate();
   }, [hydrate]);
+
+  /* 首次访问自动展示 4 步轻引导（仅未读时触发一次，支持随时跳过或从顶栏「?」重看） */
+  useEffect(() => {
+    if (!isHydrated || onboardingTriggeredRef.current) return;
+    onboardingTriggeredRef.current = true;
+    if (hasSeenOnboarding()) return;
+    const timer = window.setTimeout(() => {
+      startOnboarding();
+    }, 360);
+    return () => window.clearTimeout(timer);
+  }, [isHydrated, startOnboarding]);
 
   useGlobalShortcuts();
 
@@ -356,6 +372,7 @@ export function App() {
 
         <ResumeManagerModal />
         <TemplateDialog />
+        <OnboardingTour />
         <GlassToast />
       </div>
     </TooltipProvider>

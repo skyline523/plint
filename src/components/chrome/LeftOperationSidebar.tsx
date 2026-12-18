@@ -64,10 +64,11 @@ export function LeftOperationSidebar({
   const visibleCount = resume.sections.filter((s) => s.visible).length;
 
   return (
-    <aside
-      className="flex h-full shrink-0 flex-col border-r border-border bg-background"
-      style={{ width: `${width}px` }}
-    >
+      <aside
+        data-tour="sidebar-outline"
+        className="flex h-full shrink-0 flex-col border-r border-border bg-background"
+        style={{ width: `${width}px` }}
+      >
       {/* 顶部标题 + 排序 / 新增按钮 + 一级 Tab 切换 */}
       <div className="shrink-0 space-y-3 border-b border-border px-4 pt-3.5 pb-3">
         <div className="flex items-center justify-between gap-2">
@@ -125,14 +126,16 @@ export function LeftOperationSidebar({
           </div>
         </div>
 
-        <FluidSegmentedControl
-          value={sidebarMode}
-          onValueChange={(v) => setSidebarMode(v as 'modules' | 'global')}
-          items={[
-            { value: 'modules', label: '模块大纲' },
-            { value: 'global', label: '全局页面' },
-          ]}
-        />
+        <div data-tour="sidebar-mode-switch">
+          <FluidSegmentedControl
+            value={sidebarMode}
+            onValueChange={(v) => setSidebarMode(v as 'modules' | 'global')}
+            items={[
+              { value: 'modules', label: '模块大纲' },
+              { value: 'global', label: '全局页面' },
+            ]}
+          />
+        </div>
       </div>
 
       {/* 列表滚动内容区 */}

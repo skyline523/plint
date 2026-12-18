@@ -39,6 +39,5 @@ export {
   createBlankSampleSections,
   createEmptySection,
   createId,
-  createReferenceResumeSections,
   createTemplatePreviewSections,
 } from './sampleData';

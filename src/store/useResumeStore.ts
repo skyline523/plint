@@ -31,8 +31,8 @@ function createInitialState(): {
   customTemplates: ResumeTemplate[];
 } {
   const initialResume = createResumeFromTemplate(CLASSIC_MINIMAL_TEMPLATE, {
-    name: '李桐-个人简历',
-    preset: 'reference',
+    name: '我的简历（示范）',
+    preset: 'sample',
   });
   return {
     activeResumeId: initialResume.id,
@@ -94,7 +94,7 @@ export interface ResumeStoreState {
   createResume: (options?: {
     templateId?: string;
     name?: string;
-    preset?: 'reference' | 'blank' | 'template-default';
+    preset?: 'sample' | 'blank' | 'template-default';
   }) => string;
   duplicateResume: (resumeId: string) => string | null;
   renameResume: (resumeId: string, name: string) => void;
@@ -124,6 +124,7 @@ export interface ResumeStoreState {
   /* 模块级精细样式自定义 */
   updateSectionStyle: (sectionId: string, patch: SectionStyleOverride) => void;
   resetSectionStyle: (sectionId: string) => void;
+  resetAllBodySectionStyles: () => void;
   syncSectionStyleToAll: (sectionId: string) => void;
 
   /* 模板库操作 */
@@ -460,6 +461,23 @@ export const useResumeStore = create<ResumeStoreState>()(
         }));
       },
 
+      resetAllBodySectionStyles: () => {
+        set((state) => ({
+          resumes: updateActiveResume(
+            state.resumes,
+            state.activeResumeId,
+            (doc) => ({
+              ...doc,
+              sections: doc.sections.map((section) =>
+                section.type === 'header'
+                  ? section
+                  : { ...section, styleOverride: undefined },
+              ),
+            }),
+          ),
+        }));
+      },
+
       syncSectionStyleToAll: (sectionId) => {
         set((state) => ({
           resumes: updateActiveResume(
@@ -510,7 +528,7 @@ export const useResumeStore = create<ResumeStoreState>()(
         const tpl: ResumeTemplate = {
           id: createId('tpl'),
           name: name.trim(),
-          description: description.trim() || '自定义极简模板',
+          description: description.trim() || '自定义简历模板',
           isBuiltin: false,
           tags: ['我的模板'],
           createdAt: Date.now(),

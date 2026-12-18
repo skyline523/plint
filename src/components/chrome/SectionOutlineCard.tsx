@@ -3,6 +3,7 @@ import { FluidSegmentedControl } from '@/components/controls/FluidSegmentedContr
 import { renderSectionEditor } from '@/components/editors/renderEditor';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { hasSectionOverride } from '@/core/styleResolver';
 import { cn } from '@/lib/utils';
 import { useResumeStore } from '@/store/useResumeStore';
 import { useUIStore, type SectionPanelTab } from '@/store/useUIStore';
@@ -33,6 +34,7 @@ export function SectionOutlineCard({
     (s) => s.sectionTabs[section.id] ?? 'content',
   );
   const setSectionPanelTab = useUIStore((s) => s.setSectionPanelTab);
+  const hasCustomStyle = hasSectionOverride(section.styleOverride);
 
   return (
     <div
@@ -74,6 +76,12 @@ export function SectionOutlineCard({
             <span className="truncate text-[13px] font-medium text-foreground">
               {section.title}
             </span>
+            {hasCustomStyle && (
+              <span
+                title="此模块已自定义独立样式"
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--geist-blue)]"
+              />
+            )}
           </div>
         </div>
 
@@ -139,8 +147,11 @@ export function SectionOutlineCard({
                 setSectionPanelTab(section.id, v as SectionPanelTab)
               }
               items={[
-                { value: 'content', label: '内容' },
-                { value: 'style', label: '样式' },
+                { value: 'content', label: '编辑内容' },
+                {
+                  value: 'style',
+                  label: hasCustomStyle ? '本模块样式 · 已微调' : '本模块样式',
+                },
               ]}
             />
 

@@ -3,12 +3,15 @@ import {
   AlignJustify,
   AlignLeft,
   AlignRight,
+  RotateCcw,
 } from 'lucide-react';
 import {
   FluidSegmentedControl,
   IconSegmentedControl,
+  type IconSegmentedItem,
 } from '@/components/controls/FluidSegmentedControl';
 import { InspectorGroup } from '@/components/controls/InspectorGroup';
+import { Button } from '@/components/ui/button';
 import {
   Select,
   SelectContent,
@@ -21,8 +24,10 @@ import { Switch } from '@/components/ui/switch';
 import {
   BULLET_STYLE_OPTIONS,
   FONT_FAMILY_PRESETS,
+  hasSectionOverride,
 } from '@/core/styleResolver';
 import { useActiveResume, useResumeStore } from '@/store/useResumeStore';
+import { useUIStore } from '@/store/useUIStore';
 import type {
   BulletStyle,
   CompactnessPreset,
@@ -111,6 +116,61 @@ function DividerLeftBarIcon() {
   );
 }
 
+function IconControlRow({
+  label,
+  ariaLabel,
+  value,
+  onValueChange,
+  items,
+}: {
+  label: string;
+  ariaLabel: string;
+  value: string;
+  onValueChange: (val: string) => void;
+  items: IconSegmentedItem[];
+}) {
+  const activeLabel = items.find((i) => i.value === value)?.label;
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex min-w-0 items-baseline gap-1.5">
+        <span className="shrink-0 text-[12px] font-medium text-foreground">
+          {label}
+        </span>
+        {activeLabel && (
+          <span className="truncate text-[10.5px] text-muted-foreground">
+            {activeLabel}
+          </span>
+        )}
+      </div>
+      <IconSegmentedControl
+        ariaLabel={ariaLabel}
+        value={value}
+        onValueChange={onValueChange}
+        items={items}
+      />
+    </div>
+  );
+}
+
+const GLOBAL_DIVIDER_ITEMS: IconSegmentedItem[] = [
+  { value: 'solid', label: '底部实线', icon: <DividerSolidIcon /> },
+  { value: 'dashed', label: '底部虚线', icon: <DividerDashedIcon /> },
+  { value: 'left-bar', label: '左侧竖条', icon: <DividerLeftBarIcon /> },
+];
+
+const GLOBAL_TITLE_ALIGN_ITEMS: IconSegmentedItem[] = [
+  { value: 'left', label: '左对齐', icon: <AlignLeft className="h-3.5 w-3.5" /> },
+  { value: 'center', label: '居中对齐', icon: <AlignCenter className="h-3.5 w-3.5" /> },
+  { value: 'right', label: '右对齐', icon: <AlignRight className="h-3.5 w-3.5" /> },
+];
+
+const GLOBAL_BODY_ALIGN_ITEMS: IconSegmentedItem[] = [
+  { value: 'left', label: '左对齐', icon: <AlignLeft className="h-3.5 w-3.5" /> },
+  { value: 'justify', label: '两端对齐', icon: <AlignJustify className="h-3.5 w-3.5" /> },
+  { value: 'center', label: '居中对齐', icon: <AlignCenter className="h-3.5 w-3.5" /> },
+  { value: 'right', label: '右对齐', icon: <AlignRight className="h-3.5 w-3.5" /> },
+];
+
 export function GlobalStylePanel() {
   const resume = useActiveResume();
   const updateGlobalTheme = useResumeStore((s) => s.updateGlobalTheme);
@@ -118,6 +178,10 @@ export function GlobalStylePanel() {
     (s) => s.updateGlobalDefaultSectionStyle,
   );
   const setCompactnessPreset = useResumeStore((s) => s.setCompactnessPreset);
+  const resetAllBodySectionStyles = useResumeStore(
+    (s) => s.resetAllBodySectionStyles,
+  );
+  const showToast = useUIStore((s) => s.showToast);
 
   const { globalTheme } = resume;
   const def = globalTheme.defaultSectionStyle;
@@ -128,8 +192,50 @@ export function GlobalStylePanel() {
     FONT_FAMILY_PRESETS.find((p) => p.value === globalTheme.fontFamily)?.value ??
     FONT_FAMILY_PRESETS[0].value;
 
+  const overriddenBodySections = resume.sections.filter(
+    (s) => s.type !== 'header' && hasSectionOverride(s.styleOverride),
+  );
+
   return (
     <div className="space-y-2.5 pb-2">
+      {/* 顶部全局作用域提示 / 独立覆盖状态提醒 */}
+      {overriddenBodySections.length > 0 ? (
+        <div className="space-y-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5">
+          <div className="flex items-start gap-2">
+            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--geist-blue)]" />
+            <p className="m-0 text-[11.5px] leading-[1.5] text-foreground">
+              当前有{' '}
+              <strong className="font-semibold">
+                {overriddenBodySections.length} 个模块
+              </strong>
+              （
+              {overriddenBodySections
+                .slice(0, 2)
+                .map((s) => s.title)
+                .join('、')}
+              {overriddenBodySections.length > 2 ? ' 等' : ''}
+              ）启用了独立样式，修改全局不会覆盖它们。
+            </p>
+          </div>
+          <div className="flex justify-end">
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => {
+                resetAllBodySectionStyles();
+                showToast('所有正文模块已恢复跟随全局样式', 'success');
+              }}
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>全部恢复跟随全局</span>
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-lg border border-border bg-muted/35 px-3 py-2 text-[11px] leading-[1.5] text-muted-foreground">
+          此处的设置统一作用于整份简历；若只想微调某个模块，可前往「模块大纲 → 样式」单独调整。
+        </div>
+      )}
       {/* 分组 1：A4 页面版式与边距 */}
       <InspectorGroup
         title="页面版式与边距"
@@ -336,25 +442,17 @@ export function GlobalStylePanel() {
 
         {def.divider.visible && (
           <>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] font-medium text-foreground">
-                线条样式
-              </span>
-              <IconSegmentedControl
-                ariaLabel="默认分割线样式"
-                value={dividerStyleValue}
-                onValueChange={(v) =>
-                  updateGlobalDefaultSectionStyle({
-                    divider: { style: v as DividerStyle, visible: true },
-                  })
-                }
-                items={[
-                  { value: 'solid', label: '底部实线', icon: <DividerSolidIcon /> },
-                  { value: 'dashed', label: '底部虚线', icon: <DividerDashedIcon /> },
-                  { value: 'left-bar', label: '左侧竖条', icon: <DividerLeftBarIcon /> },
-                ]}
-              />
-            </div>
+            <IconControlRow
+              label="线条样式"
+              ariaLabel="默认分割线样式"
+              value={dividerStyleValue}
+              onValueChange={(v) =>
+                updateGlobalDefaultSectionStyle({
+                  divider: { style: v as DividerStyle, visible: true },
+                })
+              }
+              items={GLOBAL_DIVIDER_ITEMS}
+            />
 
             <NumericStepperRow
               label="线条粗细"
@@ -371,46 +469,29 @@ export function GlobalStylePanel() {
           </>
         )}
 
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-medium text-foreground">
-            标题对齐
-          </span>
-          <IconSegmentedControl
-            ariaLabel="默认标题对齐"
-            value={def.title.textAlign}
-            onValueChange={(v) =>
-              updateGlobalDefaultSectionStyle({
-                title: { textAlign: v as 'left' | 'center' | 'right' },
-              })
-            }
-            items={[
-              { value: 'left', label: '左对齐', icon: <AlignLeft className="h-3.5 w-3.5" /> },
-              { value: 'center', label: '居中对齐', icon: <AlignCenter className="h-3.5 w-3.5" /> },
-              { value: 'right', label: '右对齐', icon: <AlignRight className="h-3.5 w-3.5" /> },
-            ]}
-          />
-        </div>
+        <IconControlRow
+          label="标题对齐"
+          ariaLabel="默认标题对齐"
+          value={def.title.textAlign}
+          onValueChange={(v) =>
+            updateGlobalDefaultSectionStyle({
+              title: { textAlign: v as 'left' | 'center' | 'right' },
+            })
+          }
+          items={GLOBAL_TITLE_ALIGN_ITEMS}
+        />
 
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-medium text-foreground">
-            正文对齐
-          </span>
-          <IconSegmentedControl
-            ariaLabel="默认正文对齐"
-            value={def.body.textAlign}
-            onValueChange={(v) =>
-              updateGlobalDefaultSectionStyle({
-                body: { textAlign: v as TextAlign },
-              })
-            }
-            items={[
-              { value: 'left', label: '左对齐', icon: <AlignLeft className="h-3.5 w-3.5" /> },
-              { value: 'justify', label: '两端对齐', icon: <AlignJustify className="h-3.5 w-3.5" /> },
-              { value: 'center', label: '居中对齐', icon: <AlignCenter className="h-3.5 w-3.5" /> },
-              { value: 'right', label: '右对齐', icon: <AlignRight className="h-3.5 w-3.5" /> },
-            ]}
-          />
-        </div>
+        <IconControlRow
+          label="正文对齐"
+          ariaLabel="默认正文对齐"
+          value={def.body.textAlign}
+          onValueChange={(v) =>
+            updateGlobalDefaultSectionStyle({
+              body: { textAlign: v as TextAlign },
+            })
+          }
+          items={GLOBAL_BODY_ALIGN_ITEMS}
+        />
 
         <div className="flex items-center justify-between gap-2">
           <span className="text-[12px] font-medium text-foreground">

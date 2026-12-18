@@ -21,7 +21,7 @@ function getDateStamp(): string {
 /** 触发高保真矢量 PDF 导出，自动将简历名称同步为默认保存文件名 */
 export function exportResumeToPdf(resumeName: string): void {
   const prevTitle = document.title;
-  document.title = resumeName.trim() || 'Minimalist Resume';
+  document.title = resumeName.trim() || 'Plint Resume';
 
   const restoreTitle = () => {
     document.title = prevTitle;

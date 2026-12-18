@@ -9,6 +9,7 @@ import {
   FileJson,
   Files,
   FileUp,
+  HelpCircle,
   LayoutTemplate,
   Monitor,
   Moon,
@@ -72,6 +73,7 @@ export function TopToolbar({
   const previewOnly = useUIStore((s) => s.previewOnly);
   const togglePreviewOnly = useUIStore((s) => s.togglePreviewOnly);
   const openModal = useUIStore((s) => s.openModal);
+  const startOnboarding = useUIStore((s) => s.startOnboarding);
   const selectSection = useUIStore((s) => s.selectSection);
   const showToast = useUIStore((s) => s.showToast);
 
@@ -247,28 +249,33 @@ export function TopToolbar({
           </Tooltip>
         </div>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => openModal('resumes')}
-          className="gap-1.5"
+        <div
+          data-tour="toolbar-manage-group"
+          className="inline-flex items-center gap-1.5"
         >
-          <Files className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="hidden md:inline">我的简历</span>
-          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-secondary px-1 font-mono text-[10.5px] font-medium tabular-nums text-muted-foreground">
-            {resumeCount}
-          </span>
-        </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => openModal('resumes')}
+            className="gap-1.5"
+          >
+            <Files className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="hidden md:inline">我的简历</span>
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-secondary px-1 font-mono text-[10.5px] font-medium tabular-nums text-muted-foreground">
+              {resumeCount}
+            </span>
+          </Button>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => openModal('templates')}
-          className="gap-1.5"
-        >
-          <LayoutTemplate className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="hidden md:inline">模板库</span>
-        </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => openModal('templates')}
+            className="gap-1.5"
+          >
+            <LayoutTemplate className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="hidden md:inline">模板库</span>
+          </Button>
+        </div>
 
         <Tooltip>
           <TooltipTrigger asChild>
@@ -349,54 +356,73 @@ export function TopToolbar({
           </DropdownMenuContent>
         </DropdownMenu>
 
-        <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label="JSON 备份与快速复制"
-                >
-                  <FileJson className="h-3.5 w-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent>JSON 备份与副本</TooltipContent>
-          </Tooltip>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={handleExportJson}>
-              <FileDown />
-              <span>导出 JSON 备份</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
-              <FileUp />
-              <span>导入 JSON 备份</span>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onSelect={() => {
-                const copyId = duplicateResume(resume.id);
-                if (copyId) {
-                  showToast('已创建简历副本，可在「我的简历」中统一管理', 'success');
-                }
-              }}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label="打开新手使用引导"
+              onClick={startOnboarding}
             >
-              <CopyPlus />
-              <span>复制为新简历副本</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <HelpCircle className="h-3.5 w-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>使用引导</TooltipContent>
+        </Tooltip>
 
-        <Button
-          variant="default"
-          size="sm"
-          onClick={handleExportPdf}
-          className="ml-0.5 h-8 gap-1.5 px-3 font-medium"
+        <div
+          data-tour="toolbar-export-group"
+          className="inline-flex items-center gap-1.5"
         >
-          <Download className="h-3.5 w-3.5" />
-          <span>导出 PDF</span>
-        </Button>
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon-sm"
+                    aria-label="JSON 备份与快速复制"
+                  >
+                    <FileJson className="h-3.5 w-3.5" />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent>JSON 备份与副本</TooltipContent>
+            </Tooltip>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={handleExportJson}>
+                <FileDown />
+                <span>导出 JSON 备份</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => fileInputRef.current?.click()}>
+                <FileUp />
+                <span>导入 JSON 备份</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() => {
+                  const copyId = duplicateResume(resume.id);
+                  if (copyId) {
+                    showToast('已创建简历副本，可在「我的简历」中统一管理', 'success');
+                  }
+                }}
+              >
+                <CopyPlus />
+                <span>复制为新简历副本</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Button
+            variant="default"
+            size="sm"
+            onClick={handleExportPdf}
+            className="ml-0.5 h-8 gap-1.5 px-3 font-medium"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>导出 PDF</span>
+          </Button>
+        </div>
       </div>
     </header>
   );

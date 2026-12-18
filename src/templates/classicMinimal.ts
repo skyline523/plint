@@ -6,7 +6,6 @@ import type {
 import {
   createBlankSampleSections,
   createId,
-  createReferenceResumeSections,
   createTemplatePreviewSections,
 } from './sampleData';
 
@@ -124,7 +123,7 @@ export const CLASSIC_MINIMAL_TEMPLATE: ResumeTemplate = {
 
 export interface CreateResumeOptions {
   name?: string;
-  preset?: 'reference' | 'blank' | 'template-default';
+  preset?: 'sample' | 'blank' | 'template-default';
 }
 
 export function createResumeFromTemplate(
@@ -135,15 +134,15 @@ export function createResumeFromTemplate(
   const preset = options.preset ?? 'template-default';
 
   const sections =
-    preset === 'reference'
-      ? createReferenceResumeSections()
+    preset === 'sample'
+      ? createTemplatePreviewSections()
       : preset === 'blank'
         ? createBlankSampleSections()
         : structuredClone(template.defaultSections);
 
   return {
     id: createId('resume'),
-    name: options.name ?? (preset === 'blank' ? '未命名极简简历' : '李桐-个人简历'),
+    name: options.name ?? (preset === 'blank' ? '未命名简历' : '我的简历'),
     templateId: template.id,
     createdAt: now,
     updatedAt: now,

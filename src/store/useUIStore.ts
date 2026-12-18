@@ -8,6 +8,25 @@ export type ActiveModal = 'none' | 'templates' | 'resumes' | 'save-template';
 const THEME_STORAGE_KEY = 'resume-studio-theme';
 const INSPECTOR_GROUPS_STORAGE_KEY = 'resume-studio-inspector-groups';
 const SIDEBAR_WIDTH_STORAGE_KEY = 'resume-studio-sidebar-width';
+const ONBOARDING_SEEN_STORAGE_KEY = 'resume-studio-onboarding-v1';
+
+export function hasSeenOnboarding(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(ONBOARDING_SEEN_STORAGE_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+function persistOnboardingSeen(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(ONBOARDING_SEEN_STORAGE_KEY, '1');
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 export const SIDEBAR_MIN_WIDTH = 340;
 export const SIDEBAR_MAX_WIDTH = 600;
@@ -102,6 +121,8 @@ export interface UIState {
   zoom: number;
   studioTheme: StudioTheme;
   activeModal: ActiveModal;
+  onboardingOpen: boolean;
+  onboardingStep: number;
   pageCount: number;
   toast: { id: number; text: string; tone: 'info' | 'success' | 'error' } | null;
 
@@ -119,6 +140,9 @@ export interface UIState {
   toggleStudioTheme: () => void;
   openModal: (modal: Exclude<ActiveModal, 'none'>) => void;
   closeModal: () => void;
+  startOnboarding: () => void;
+  setOnboardingStep: (step: number) => void;
+  finishOnboarding: () => void;
   setPageCount: (count: number) => void;
   showToast: (text: string, tone?: 'info' | 'success' | 'error') => void;
   clearToast: () => void;
@@ -139,6 +163,8 @@ export const useUIStore = create<UIState>((set) => ({
   zoom: 95,
   studioTheme: readInitialTheme(),
   activeModal: 'none',
+  onboardingOpen: false,
+  onboardingStep: 0,
   pageCount: 1,
   toast: null,
 
@@ -200,6 +226,20 @@ export const useUIStore = create<UIState>((set) => ({
 
   openModal: (activeModal) => set({ activeModal }),
   closeModal: () => set({ activeModal: 'none' }),
+  startOnboarding: () =>
+    set({
+      activeModal: 'none',
+      previewOnly: false,
+      sidebarCollapsed: false,
+      sidebarMode: 'modules',
+      onboardingOpen: true,
+      onboardingStep: 0,
+    }),
+  setOnboardingStep: (onboardingStep) => set({ onboardingStep }),
+  finishOnboarding: () => {
+    persistOnboardingSeen();
+    set({ onboardingOpen: false, onboardingStep: 0 });
+  },
   setPageCount: (pageCount) => set({ pageCount: Math.max(1, pageCount) }),
   showToast: (text, tone = 'info') =>
     set({ toast: { id: Date.now(), text, tone } }),
