@@ -1,25 +1,13 @@
-import { Input, Switch } from 'glisse';
 import { ChevronRight, Copy, Eye, EyeOff, Trash2 } from 'lucide-react';
 import { FluidSegmentedControl } from '@/components/controls/FluidSegmentedControl';
 import { renderSectionEditor } from '@/components/editors/renderEditor';
-import { hasSectionOverride } from '@/core/styleResolver';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 import { useResumeStore } from '@/store/useResumeStore';
 import { useUIStore, type SectionPanelTab } from '@/store/useUIStore';
-import type {
-  GlobalThemeConfig,
-  ResumeSection,
-  SectionType,
-} from '@/types/resume';
+import type { GlobalThemeConfig, ResumeSection } from '@/types/resume';
 import { SectionStyleInspector } from './SectionStyleInspector';
-
-const SECTION_TYPE_LABEL: Record<SectionType, string> = {
-  header: '头部',
-  'rich-list': '列表',
-  experience: '经历',
-  project: '项目',
-  education: '教育',
-  'custom-text': '自由',
-};
 
 interface SectionOutlineCardProps {
   section: ResumeSection;
@@ -41,28 +29,22 @@ export function SectionOutlineCard({
 
   const toggleSectionExpanded = useUIStore((s) => s.toggleSectionExpanded);
   const selectSection = useUIStore((s) => s.selectSection);
-  /* 每个大纲独立持有自己的内容/样式 Tab 状态 */
   const activeTab = useUIStore(
     (s) => s.sectionTabs[section.id] ?? 'content',
   );
   const setSectionPanelTab = useUIStore((s) => s.setSectionPanelTab);
 
-  const customized = hasSectionOverride(section.styleOverride);
-
   return (
     <div
       ref={registerRef}
-      style={{
-        backgroundColor: isExpanded
-          ? 'var(--studio-surface-subtle)'
-          : 'transparent',
-        borderColor: isExpanded
-          ? 'var(--studio-focus-ring)'
-          : 'var(--studio-border-subtle)',
-      }}
-      className="overflow-hidden rounded-2xl border transition-[border-color,background-color] duration-200"
+      className={cn(
+        'overflow-hidden rounded-lg border bg-card transition-[border-color,box-shadow] duration-150',
+        isExpanded
+          ? 'border-foreground/75 shadow-geist-sm'
+          : 'border-border hover:border-[var(--border-strong)]',
+      )}
     >
-      {/* 大纲标题栏：点击展开/收起 + 右侧带清晰 hover 的复制/显隐/删除按钮 */}
+      {/* 大纲标题栏 */}
       <div
         role="button"
         tabIndex={0}
@@ -74,35 +56,23 @@ export function SectionOutlineCard({
             toggleSectionExpanded(section.id);
           }
         }}
-        className="flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 select-none transition-colors"
-        style={{
-          backgroundColor: isExpanded
-            ? 'var(--studio-surface-active)'
-            : 'transparent',
-          opacity: section.visible ? 1 : 0.52,
-        }}
+        className={cn(
+          'flex cursor-pointer items-center justify-between gap-2 px-3 py-2.5 select-none transition-colors',
+          isExpanded ? 'bg-muted/70' : 'hover:bg-muted/40',
+        )}
+        style={{ opacity: section.visible ? 1 : 0.5 }}
       >
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <ChevronRight
-            className={`studio-muted h-4 w-4 shrink-0 transition-transform duration-250 ease-out ${
-              isExpanded ? 'rotate-90' : ''
-            }`}
+            className={cn(
+              'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200',
+              isExpanded && 'rotate-90 text-foreground',
+            )}
           />
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate text-[13px] font-semibold">
-                {section.title}
-              </span>
-              {customized && (
-                <span
-                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#007aff]"
-                  title="已自定义模块样式"
-                />
-              )}
-            </div>
-            <span className="studio-muted text-[11px]">
-              {SECTION_TYPE_LABEL[section.type]}模块
+          <div className="flex min-w-0 flex-1 items-center gap-1.5">
+            <span className="truncate text-[13px] font-medium text-foreground">
+              {section.title}
             </span>
           </div>
         </div>
@@ -148,9 +118,9 @@ export function SectionOutlineCard({
         </div>
       </div>
 
-      {/* 手风琴平滑高度过渡容器（0fr <-> 1fr） */}
+      {/* 手风琴平滑高度过渡容器 */}
       <div
-        className="grid transition-[grid-template-rows,opacity] duration-250 ease-[cubic-bezier(0.25,0.1,0.25,1)]"
+        className="grid transition-[grid-template-rows,opacity] duration-200 ease-out"
         style={{
           gridTemplateRows: isExpanded ? '1fr' : '0fr',
           opacity: isExpanded ? 1 : 0,
@@ -159,51 +129,46 @@ export function SectionOutlineCard({
       >
         <div className="min-h-0 overflow-hidden">
           <div
-            className="space-y-3.5 border-t px-3.5 pt-3 pb-4"
-            style={{
-              borderColor: 'var(--studio-border-subtle)',
-              pointerEvents: isExpanded ? 'auto' : 'none',
-            }}
+            className="space-y-3.5 border-t border-border px-3 pt-3 pb-3.5"
+            style={{ pointerEvents: isExpanded ? 'auto' : 'none' }}
           >
-            {/* 每个大纲独立的二级切换：内容编辑 vs 模块样式 */}
+            {/* 每个大纲独立的二级切换：内容 vs 样式 */}
             <FluidSegmentedControl
-              size="sm"
               value={activeTab}
               onValueChange={(v) =>
                 setSectionPanelTab(section.id, v as SectionPanelTab)
               }
               items={[
-                { value: 'content', label: '内容编辑' },
-                { value: 'style', label: '模块样式' },
+                { value: 'content', label: '内容' },
+                { value: 'style', label: '样式' },
               ]}
             />
 
             {activeTab === 'content' ? (
               <div className="space-y-3.5">
                 {section.type !== 'header' && (
-                  <div className="space-y-1.5">
+                  <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="studio-muted text-[11.5px] font-medium">
-                        模块标题文字
+                      <label className="text-[11.5px] font-medium text-muted-foreground">
+                        模块标题
                       </label>
                       <div className="flex items-center gap-2">
-                        <span className="studio-muted text-[11px]">显示标题</span>
-                        <span className="studio-switch-wrap">
-                          <Switch
-                            aria-label="显示模块标题"
-                            checked={section.showTitle}
-                            onCheckedChange={(showTitle) =>
-                              updateSectionMeta(section.id, { showTitle })
-                            }
-                          />
+                        <span className="text-[11px] text-muted-foreground">
+                          显示标题
                         </span>
+                        <Switch
+                          aria-label="显示模块标题"
+                          checked={section.showTitle}
+                          onCheckedChange={(showTitle) =>
+                            updateSectionMeta(section.id, { showTitle })
+                          }
+                        />
                       </div>
                     </div>
                     <Input
-                      size="sm"
                       value={section.title}
-                      onValueChange={(title) =>
-                        updateSectionMeta(section.id, { title })
+                      onChange={(e) =>
+                        updateSectionMeta(section.id, { title: e.target.value })
                       }
                       placeholder="输入模块标题（如：项目经历）"
                     />

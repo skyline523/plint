@@ -117,6 +117,12 @@ export function hasSectionOverride(override?: SectionStyleOverride): boolean {
 }
 
 export type InspectorStyleGroup =
+  | 'header-name'
+  | 'header-info'
+  | 'title'
+  | 'divider'
+  | 'entry'
+  | 'body'
   | 'title-divider'
   | 'size-spacing'
   | 'colors'
@@ -129,6 +135,46 @@ export function hasStyleGroupOverride(
 ): boolean {
   if (!override) return false;
   switch (group) {
+    case 'header-name':
+      return Boolean(
+        override.title?.textAlign !== undefined ||
+          override.title?.fontSize !== undefined ||
+          override.title?.letterSpacing !== undefined ||
+          override.marginTop !== undefined,
+      );
+    case 'header-info':
+      return Boolean(
+        override.itemSubtitle?.textAlign !== undefined ||
+          override.itemSubtitle?.fontSize !== undefined ||
+          override.itemSubtitle?.lineHeight !== undefined ||
+          override.itemSubtitle?.letterSpacing !== undefined ||
+          override.marginBottom !== undefined,
+      );
+    case 'title':
+      return Boolean(
+        override.title?.textAlign !== undefined ||
+          override.title?.fontSize !== undefined ||
+          override.title?.letterSpacing !== undefined ||
+          override.marginTop !== undefined,
+      );
+    case 'divider':
+      return hasDefinedValues(override.divider);
+    case 'entry':
+      return Boolean(
+        override.itemHeaderLayout !== undefined ||
+          override.itemTitle?.fontSize !== undefined ||
+          override.itemSubtitle?.fontSize !== undefined ||
+          override.itemGap !== undefined ||
+          override.keepItemsTogether !== undefined,
+      );
+    case 'body':
+      return Boolean(
+        override.body?.textAlign !== undefined ||
+          override.body?.fontSize !== undefined ||
+          override.body?.lineHeight !== undefined ||
+          override.body?.letterSpacing !== undefined ||
+          override.marginBottom !== undefined,
+      );
     case 'title-divider':
       return Boolean(
         override.title?.textAlign !== undefined ||

@@ -1,23 +1,39 @@
-import { Select, Slider, Stepper, Switch } from 'glisse';
-import { FluidSegmentedControl } from '@/components/controls/FluidSegmentedControl';
+import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
+} from 'lucide-react';
+import {
+  FluidSegmentedControl,
+  IconSegmentedControl,
+} from '@/components/controls/FluidSegmentedControl';
 import { InspectorGroup } from '@/components/controls/InspectorGroup';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Stepper } from '@/components/ui/stepper';
+import { Switch } from '@/components/ui/switch';
 import {
   BULLET_STYLE_OPTIONS,
   FONT_FAMILY_PRESETS,
-  FONT_WEIGHT_OPTIONS,
 } from '@/core/styleResolver';
 import { useActiveResume, useResumeStore } from '@/store/useResumeStore';
 import type {
   BulletStyle,
   CompactnessPreset,
   DividerStyle,
-  FontWeight,
   TextAlign,
 } from '@/types/resume';
 
-interface StepperRowProps {
+interface NumericStepperRowProps {
   label: string;
-  valueText: string;
+  unit?: string;
+  displayValue: string;
   value: number;
   min: number;
   max: number;
@@ -25,32 +41,73 @@ interface StepperRowProps {
   onChange: (val: number) => void;
 }
 
-function StepperRow({
+function NumericStepperRow({
   label,
-  valueText,
+  unit,
+  displayValue,
   value,
   min,
   max,
   step,
   onChange,
-}: StepperRowProps) {
+}: NumericStepperRowProps) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <div className="min-w-0">
-        <div className="text-[12px] font-medium">{label}</div>
-        <div className="studio-muted tabular-nums text-[10.5px]">
-          {valueText}
-        </div>
+      <div className="flex min-w-0 items-baseline gap-1">
+        <span className="truncate text-[12px] font-medium text-foreground">
+          {label}
+        </span>
+        {unit && (
+          <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground/80">
+            {unit}
+          </span>
+        )}
       </div>
       <Stepper
-        size="sm"
         min={min}
         max={max}
         step={step}
         value={value}
+        displayValue={displayValue}
         onValueChange={onChange}
       />
     </div>
+  );
+}
+
+function DividerSolidIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+      <rect x="2" y="3.5" width="7.5" height="2" rx="0.75" fill="currentColor" opacity="0.4" />
+      <line x1="2" y1="11.5" x2="14" y2="11.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function DividerDashedIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+      <rect x="2" y="3.5" width="7.5" height="2" rx="0.75" fill="currentColor" opacity="0.4" />
+      <line
+        x1="2"
+        y1="11.5"
+        x2="14"
+        y2="11.5"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeDasharray="2.2 2.4"
+      />
+    </svg>
+  );
+}
+
+function DividerLeftBarIcon() {
+  return (
+    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+      <rect x="2.5" y="3" width="2.25" height="10" rx="0.75" fill="currentColor" />
+      <rect x="7" y="6.75" width="6.5" height="2.5" rx="0.75" fill="currentColor" opacity="0.45" />
+    </svg>
   );
 }
 
@@ -74,13 +131,16 @@ export function GlobalStylePanel() {
   return (
     <div className="space-y-2.5 pb-2">
       {/* 分组 1：A4 页面版式与边距 */}
-      <InspectorGroup title="页面版式与边距" defaultOpen>
+      <InspectorGroup
+        title="页面版式与边距"
+        storageKey="global:page-margins"
+        defaultOpen
+      >
         <div className="space-y-1.5">
-          <div className="studio-muted text-[11px] font-medium">
+          <div className="text-[11px] font-medium text-muted-foreground">
             排版紧凑度预设
           </div>
           <FluidSegmentedControl
-            size="sm"
             value={globalTheme.compactness}
             onValueChange={(v) =>
               setCompactnessPreset(v as CompactnessPreset)
@@ -94,22 +154,30 @@ export function GlobalStylePanel() {
         </div>
 
         <div className="space-y-1.5">
-          <div className="studio-muted text-[11px] font-medium">全局字体</div>
+          <div className="text-[11px] font-medium text-muted-foreground">
+            全局字体
+          </div>
           <Select
-            size="sm"
-            aria-label="全局字体"
             value={matchedFontValue}
             onValueChange={(fontFamily) => updateGlobalTheme({ fontFamily })}
-            items={FONT_FAMILY_PRESETS.map((p) => ({
-              value: p.value,
-              label: p.label,
-            }))}
-          />
+          >
+            <SelectTrigger aria-label="全局字体">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {FONT_FAMILY_PRESETS.map((p) => (
+                <SelectItem key={p.value} value={p.value}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        <StepperRow
+        <NumericStepperRow
           label="上页边距"
-          valueText={`${globalTheme.pageMarginTop} mm`}
+          unit="mm"
+          displayValue={String(globalTheme.pageMarginTop)}
           value={globalTheme.pageMarginTop}
           min={6}
           max={28}
@@ -117,9 +185,10 @@ export function GlobalStylePanel() {
           onChange={(pageMarginTop) => updateGlobalTheme({ pageMarginTop })}
         />
 
-        <StepperRow
+        <NumericStepperRow
           label="下页边距"
-          valueText={`${globalTheme.pageMarginBottom} mm`}
+          unit="mm"
+          displayValue={String(globalTheme.pageMarginBottom)}
           value={globalTheme.pageMarginBottom}
           min={6}
           max={28}
@@ -129,9 +198,10 @@ export function GlobalStylePanel() {
           }
         />
 
-        <StepperRow
+        <NumericStepperRow
           label="左右页边距"
-          valueText={`${globalTheme.pageMarginX} mm`}
+          unit="mm"
+          displayValue={String(globalTheme.pageMarginX)}
           value={globalTheme.pageMarginX}
           min={6}
           max={28}
@@ -141,10 +211,15 @@ export function GlobalStylePanel() {
       </InspectorGroup>
 
       {/* 分组 2：全局默认字号与间距 */}
-      <InspectorGroup title="全局默认字号与间距" defaultOpen>
-        <StepperRow
-          label="默认模块标题字号"
-          valueText={`${def.title.fontSize} px`}
+      <InspectorGroup
+        title="全局默认字号与间距"
+        storageKey="global:size-spacing"
+        defaultOpen
+      >
+        <NumericStepperRow
+          label="模块标题大小"
+          unit="px"
+          displayValue={String(def.title.fontSize)}
           value={def.title.fontSize}
           min={11}
           max={26}
@@ -154,9 +229,10 @@ export function GlobalStylePanel() {
           }
         />
 
-        <StepperRow
-          label="默认条目主标题字号"
-          valueText={`${def.itemTitle.fontSize} px`}
+        <NumericStepperRow
+          label="条目主标题大小"
+          unit="px"
+          displayValue={String(def.itemTitle.fontSize)}
           value={def.itemTitle.fontSize}
           min={10}
           max={20}
@@ -166,9 +242,10 @@ export function GlobalStylePanel() {
           }
         />
 
-        <StepperRow
-          label="默认次级信息字号"
-          valueText={`${def.itemSubtitle.fontSize} px`}
+        <NumericStepperRow
+          label="次级信息大小"
+          unit="px"
+          displayValue={String(def.itemSubtitle.fontSize)}
           value={def.itemSubtitle.fontSize}
           min={9}
           max={18}
@@ -178,9 +255,10 @@ export function GlobalStylePanel() {
           }
         />
 
-        <StepperRow
-          label="默认正文字号"
-          valueText={`${def.body.fontSize} px`}
+        <NumericStepperRow
+          label="正文大小"
+          unit="px"
+          displayValue={String(def.body.fontSize)}
           value={def.body.fontSize}
           min={9.5}
           max={18}
@@ -190,30 +268,24 @@ export function GlobalStylePanel() {
           }
         />
 
-        <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium">默认正文行高</span>
-            <span className="studio-muted tabular-nums text-[11px]">
-              {def.body.lineHeight.toFixed(2)}
-            </span>
-          </div>
-          <Slider
-            aria-label="默认正文行高"
-            min={1.2}
-            max={2.1}
-            step={0.05}
-            value={def.body.lineHeight}
-            onValueChange={(lineHeight) =>
-              updateGlobalDefaultSectionStyle({
-                body: { lineHeight: Number(lineHeight.toFixed(2)) },
-              })
-            }
-          />
-        </div>
+        <NumericStepperRow
+          label="正文行间距"
+          displayValue={def.body.lineHeight.toFixed(2)}
+          value={def.body.lineHeight}
+          min={1.2}
+          max={2.1}
+          step={0.05}
+          onChange={(lineHeight) =>
+            updateGlobalDefaultSectionStyle({
+              body: { lineHeight: Number(lineHeight.toFixed(2)) },
+            })
+          }
+        />
 
-        <StepperRow
-          label="默认模块上间距"
-          valueText={`${def.marginTop} px`}
+        <NumericStepperRow
+          label="模块上间距"
+          unit="px"
+          displayValue={String(def.marginTop)}
           value={def.marginTop}
           min={4}
           max={32}
@@ -223,9 +295,10 @@ export function GlobalStylePanel() {
           }
         />
 
-        <StepperRow
-          label="默认条目间距"
-          valueText={`${def.itemGap} px`}
+        <NumericStepperRow
+          label="条目间距"
+          unit="px"
+          displayValue={String(def.itemGap)}
           value={def.itemGap}
           min={2}
           max={24}
@@ -234,37 +307,41 @@ export function GlobalStylePanel() {
         />
       </InspectorGroup>
 
-      {/* 分组 3：全局默认格式与分割线 */}
-      <InspectorGroup title="全局默认格式与分割线" defaultOpen={false}>
-        <div className="flex items-center justify-between">
-          <span className="text-[12px] font-medium">默认显示标题分割线</span>
-          <span className="studio-switch-wrap">
-            <Switch
-              aria-label="默认显示标题分割线"
-              checked={def.divider.visible}
-              onCheckedChange={(visible) =>
-                updateGlobalDefaultSectionStyle({
-                  divider: {
-                    visible,
-                    style:
-                      visible && def.divider.style === 'none'
-                        ? 'solid'
-                        : def.divider.style,
-                  },
-                })
-              }
-            />
+      {/* 分组 3：全局默认对齐与分割线 */}
+      <InspectorGroup
+        title="全局默认对齐与分割线"
+        storageKey="global:format-divider"
+        defaultOpen
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] font-medium text-foreground">
+            显示分割线
           </span>
+          <Switch
+            aria-label="默认显示标题分割线"
+            checked={def.divider.visible}
+            onCheckedChange={(visible) =>
+              updateGlobalDefaultSectionStyle({
+                divider: {
+                  visible,
+                  style:
+                    visible && def.divider.style === 'none'
+                      ? 'solid'
+                      : def.divider.style,
+                },
+              })
+            }
+          />
         </div>
 
         {def.divider.visible && (
           <>
-            <div className="space-y-1.5">
-              <div className="studio-muted text-[11px] font-medium">
-                默认分割线样式
-              </div>
-              <FluidSegmentedControl
-                size="sm"
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[12px] font-medium text-foreground">
+                线条样式
+              </span>
+              <IconSegmentedControl
+                ariaLabel="默认分割线样式"
                 value={dividerStyleValue}
                 onValueChange={(v) =>
                   updateGlobalDefaultSectionStyle({
@@ -272,16 +349,17 @@ export function GlobalStylePanel() {
                   })
                 }
                 items={[
-                  { value: 'solid', label: '底部实线' },
-                  { value: 'dashed', label: '底部虚线' },
-                  { value: 'left-bar', label: '左侧竖条' },
+                  { value: 'solid', label: '底部实线', icon: <DividerSolidIcon /> },
+                  { value: 'dashed', label: '底部虚线', icon: <DividerDashedIcon /> },
+                  { value: 'left-bar', label: '左侧竖条', icon: <DividerLeftBarIcon /> },
                 ]}
               />
             </div>
 
-            <StepperRow
-              label="默认分割线粗细"
-              valueText={`${def.divider.thickness} px`}
+            <NumericStepperRow
+              label="线条粗细"
+              unit="px"
+              displayValue={String(def.divider.thickness)}
               value={def.divider.thickness}
               min={0.5}
               max={4}
@@ -293,12 +371,12 @@ export function GlobalStylePanel() {
           </>
         )}
 
-        <div className="space-y-1.5">
-          <div className="studio-muted text-[11px] font-medium">
-            默认标题对齐
-          </div>
-          <FluidSegmentedControl
-            size="sm"
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] font-medium text-foreground">
+            标题对齐
+          </span>
+          <IconSegmentedControl
+            ariaLabel="默认标题对齐"
             value={def.title.textAlign}
             onValueChange={(v) =>
               updateGlobalDefaultSectionStyle({
@@ -306,36 +384,19 @@ export function GlobalStylePanel() {
               })
             }
             items={[
-              { value: 'left', label: '左对齐' },
-              { value: 'center', label: '居中' },
-              { value: 'right', label: '右对齐' },
+              { value: 'left', label: '左对齐', icon: <AlignLeft className="h-3.5 w-3.5" /> },
+              { value: 'center', label: '居中对齐', icon: <AlignCenter className="h-3.5 w-3.5" /> },
+              { value: 'right', label: '右对齐', icon: <AlignRight className="h-3.5 w-3.5" /> },
             ]}
           />
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-medium">默认标题字重</span>
-          <div className="w-[144px]">
-            <Select
-              size="sm"
-              aria-label="默认标题字重"
-              value={String(def.title.fontWeight)}
-              onValueChange={(v) =>
-                updateGlobalDefaultSectionStyle({
-                  title: { fontWeight: Number(v) as FontWeight },
-                })
-              }
-              items={[...FONT_WEIGHT_OPTIONS]}
-            />
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <div className="studio-muted text-[11px] font-medium">
-            默认正文对齐
-          </div>
-          <FluidSegmentedControl
-            size="sm"
+          <span className="text-[12px] font-medium text-foreground">
+            正文对齐
+          </span>
+          <IconSegmentedControl
+            ariaLabel="默认正文对齐"
             value={def.body.textAlign}
             onValueChange={(v) =>
               updateGlobalDefaultSectionStyle({
@@ -343,26 +404,38 @@ export function GlobalStylePanel() {
               })
             }
             items={[
-              { value: 'left', label: '左对齐' },
-              { value: 'justify', label: '两端对齐' },
+              { value: 'left', label: '左对齐', icon: <AlignLeft className="h-3.5 w-3.5" /> },
+              { value: 'justify', label: '两端对齐', icon: <AlignJustify className="h-3.5 w-3.5" /> },
+              { value: 'center', label: '居中对齐', icon: <AlignCenter className="h-3.5 w-3.5" /> },
+              { value: 'right', label: '右对齐', icon: <AlignRight className="h-3.5 w-3.5" /> },
             ]}
           />
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-medium">默认列表符号</span>
-          <div className="w-[144px]">
+          <span className="text-[12px] font-medium text-foreground">
+            默认列表符号
+          </span>
+          <div className="w-[120px]">
             <Select
-              size="sm"
-              aria-label="默认列表符号"
               value={def.bulletStyle}
               onValueChange={(v) =>
                 updateGlobalDefaultSectionStyle({
                   bulletStyle: v as BulletStyle,
                 })
               }
-              items={[...BULLET_STYLE_OPTIONS]}
-            />
+            >
+              <SelectTrigger aria-label="默认列表符号">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {BULLET_STYLE_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </InspectorGroup>
