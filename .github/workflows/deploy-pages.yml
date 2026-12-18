@@ -34,6 +34,7 @@ jobs:
           cache: pnpm
 
       - name: Configure GitHub Pages
+        id: pages
         uses: actions/configure-pages@v5
 
       - name: Install dependencies
@@ -41,7 +42,7 @@ jobs:
 
       - name: Build production bundle
         env:
-          VITE_BASE_PATH: /resume-editor/
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
         run: pnpm build
 
       - name: Add .nojekyll
